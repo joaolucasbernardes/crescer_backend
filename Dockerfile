@@ -23,6 +23,7 @@ COPY pom.xml ./
 RUN --mount=type=cache,target=/root/.m2 mvn -B -q dependency:go-offline
 
 COPY src ./src
+COPY config ./config
 RUN --mount=type=cache,target=/root/.m2 mvn -B -q clean package -DskipTests; \
     cp target/*.jar /build/app.jar
 
