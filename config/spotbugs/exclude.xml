@@ -6,4 +6,11 @@
     <Match>
         <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
     </Match>
+
+    <!-- CSRF desabilitado de propósito: a API é stateless e autentica por JWT no header
+         Authorization, sem sessão/cookie a proteger (ver claude.md 7.2). -->
+    <Match>
+        <Class name="br.com.crescer.backend.security.SecurityConfig"/>
+        <Bug pattern="SPRING_CSRF_PROTECTION_DISABLED"/>
+    </Match>
 </FindBugsFilter>
