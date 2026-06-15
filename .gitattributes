@@ -1,0 +1,14 @@
+* text=auto eol=lf
+
+# Scripts e wrapper devem manter LF mesmo em checkout no Windows.
+*.sh text eol=lf
+mvnw text eol=lf
+
+# Wrapper do Windows mantém CRLF.
+*.cmd text eol=crlf
+
+# Binários.
+*.jar binary
+*.png binary
+*.jpg binary
+*.ico binary

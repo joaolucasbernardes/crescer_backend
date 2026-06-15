@@ -1,0 +1,57 @@
+spring:
+  application:
+    name: crescer-backend
+
+  # Armazenamento sempre em UTC; a apresentação converte para o fuso do usuário.
+  jackson:
+    time-zone: UTC
+
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/crescer}
+    username: ${SPRING_DATASOURCE_USERNAME:crescer}
+    password: ${SPRING_DATASOURCE_PASSWORD:crescer_local_dev}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:10}
+
+  jpa:
+    hibernate:
+      # O schema é de responsabilidade do Flyway; o JPA apenas valida o mapeamento.
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+
+server:
+  port: 8080
+  # Falhar de forma segura: nunca vazar stacktrace/detalhe interno ao cliente (P-07, A10).
+  error:
+    include-stacktrace: never
+    include-message: never
+    include-binding-errors: never
+  shutdown: graceful
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+
+logging:
+  level:
+    root: INFO

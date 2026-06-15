@@ -1,0 +1,28 @@
+# Build
+/target/
+!.mvn/wrapper/maven-wrapper.jar
+
+# IDE
+/.idea
+*.iml
+/.vscode
+/.settings
+.classpath
+.project
+/bin/
+/nbproject/private/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Segredos / ambiente (nunca versionar)
+.env
+.env.backup
+.env.production
+
+# Certificados de CA específicos da máquina/rede (inspeção TLS); nunca versionar.
+/docker/certs/*.crt
+
+# Logs
+*.log
