@@ -1,0 +1,111 @@
+# Ambiente de desenvolvimento do Crescer (paridade com produção).
+# Sobe API (Spring Boot) + PostgreSQL 16 + Redis + MinIO (S3-compatível).
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: crescer-backend:dev
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-8080}:8080"
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
+      SPRING_DATASOURCE_URL: ${SPRING_DATASOURCE_URL:-jdbc:postgresql://postgres:5432/crescer}
+      SPRING_DATASOURCE_USERNAME: ${SPRING_DATASOURCE_USERNAME:-crescer}
+      SPRING_DATASOURCE_PASSWORD: ${SPRING_DATASOURCE_PASSWORD:-crescer_local_dev}
+      REDIS_HOST: ${REDIS_HOST:-redis}
+      REDIS_PORT: ${REDIS_PORT:-6379}
+      AWS_S3_ENDPOINT: ${AWS_S3_ENDPOINT:-http://minio:9000}
+      AWS_S3_REGION: ${AWS_S3_REGION:-us-east-1}
+      AWS_S3_BUCKET: ${AWS_S3_BUCKET:-crescer}
+      AWS_S3_ACCESS_KEY: ${AWS_S3_ACCESS_KEY:-crescer}
+      AWS_S3_SECRET_KEY: ${AWS_S3_SECRET_KEY:-crescer_local_dev}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      minio:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "sh", "-c", "wget -qO- http://localhost:8080/actuator/health | grep -q UP"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
+    networks:
+      - crescer
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-crescer}
+      POSTGRES_USER: ${POSTGRES_USER:-crescer}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-crescer_local_dev}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-crescer} -d ${POSTGRES_DB:-crescer}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - crescer
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    networks:
+      - crescer
+
+  minio:
+    image: minio/minio:latest
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-crescer}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-crescer_local_dev}
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio-data:/data
+    networks:
+      - crescer
+
+  # Cria o bucket de anexos clínicos uma vez, ao subir o ambiente.
+  minio-init:
+    image: minio/mc:latest
+    depends_on:
+      - minio
+    entrypoint: >
+      /bin/sh -c "
+      until mc alias set local http://minio:9000 \"$$MINIO_ROOT_USER\" \"$$MINIO_ROOT_PASSWORD\"; do sleep 2; done;
+      mc mb --ignore-existing local/${AWS_S3_BUCKET:-crescer};
+      mc anonymous set none local/${AWS_S3_BUCKET:-crescer};
+      exit 0;
+      "
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-crescer}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-crescer_local_dev}
+    networks:
+      - crescer
+
+volumes:
+  postgres-data:
+  redis-data:
+  minio-data:
+
+networks:
+  crescer:
+    driver: bridge
