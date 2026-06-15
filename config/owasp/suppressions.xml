@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Supressões do OWASP Dependency-Check. Vazio por ora: adicionar com justificativa
+     e link do CVE/issue quando um achado for analisado e considerado não explorável. -->
+<suppressions xmlns="https://jeremylong.github.io/DependencyCheck/dependency-suppression.1.3.xsd">
+</suppressions>
