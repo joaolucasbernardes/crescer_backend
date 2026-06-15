@@ -8,8 +8,8 @@ import org.springframework.context.annotation.Import;
 @Import(TestcontainersConfiguration.class)
 class CrescerBackendApplicationTests {
 
-    @Test
-    void contextLoads() {
-        // Garante que o contexto sobe, o Flyway migra e o mapeamento JPA é válido.
-    }
+  @Test
+  void contextLoads() {
+    // Garante que o contexto sobe, o Flyway migra e o mapeamento JPA é válido.
+  }
 }

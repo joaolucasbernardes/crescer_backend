@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Filtros de exclusão do SpotBugs/FindSecBugs. Mantido enxuto: só excluir com justificativa. -->
+<FindBugsFilter>
+    <!-- Spring injeta dependências em campos/construtores; o aviso de "armazenar referência
+         de objeto mutável" (EI_EXPOSE_REP) é ruído nesse padrão. Reavaliar caso a caso. -->
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+    </Match>
+</FindBugsFilter>
