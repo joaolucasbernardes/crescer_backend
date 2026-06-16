@@ -1,5 +1,7 @@
 package br.com.crescer.backend.security;
 
+import br.com.crescer.backend.audit.AccessLogFilter;
+import br.com.crescer.backend.audit.AuditService;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -12,6 +14,7 @@ import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
 
 /**
  * Configuração de segurança: nega por padrão (P-01), API stateless validando JWT (RS256) e senhas
@@ -29,7 +32,10 @@ public class SecurityConfig {
 
   @Bean
   public SecurityFilterChain securityFilterChain(
-      HttpSecurity http, JwtAuthenticationConverter jwtAuthenticationConverter) throws Exception {
+      HttpSecurity http,
+      JwtAuthenticationConverter jwtAuthenticationConverter,
+      AuditService auditService)
+      throws Exception {
     return http
         // API stateless com token no header Authorization: não há sessão/cookie a proteger,
         // então o CSRF clássico não se aplica (ver claude.md 7.2). Suprimido no FindSecBugs.
@@ -42,6 +48,8 @@ public class SecurityConfig {
         .httpBasic(basic -> basic.disable())
         .formLogin(form -> form.disable())
         .logout(logout -> logout.disable())
+        // Auditoria de acesso após a autorização: o ator do JWT já está no contexto.
+        .addFilterAfter(new AccessLogFilter(auditService), AuthorizationFilter.class)
         .build();
   }
 
