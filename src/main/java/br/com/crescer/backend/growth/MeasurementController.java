@@ -1,0 +1,49 @@
+package br.com.crescer.backend.growth;
+
+import br.com.crescer.backend.growth.dto.CreateMeasurementRequest;
+import br.com.crescer.backend.growth.dto.MeasurementResponse;
+import jakarta.validation.Valid;
+import java.net.URI;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * Medidas e curvas de crescimento de um paciente. Aninhado sob o paciente; acesso restrito à equipe
+ * da clínica (RN-18) e isolado por clínica (P-06).
+ */
+@RestController
+@RequestMapping("/api/v1/patients/{patientId}/measurements")
+@PreAuthorize("hasAnyRole('ADMIN', 'MEDICO', 'SECRETARIA')")
+public class MeasurementController {
+
+  private final MeasurementService service;
+
+  public MeasurementController(MeasurementService service) {
+    this.service = service;
+  }
+
+  @PostMapping
+  public ResponseEntity<MeasurementResponse> create(
+      @PathVariable UUID patientId, @Valid @RequestBody CreateMeasurementRequest request) {
+    MeasurementResponse created = service.create(patientId, request);
+    return ResponseEntity.created(
+            URI.create("/api/v1/patients/" + patientId + "/measurements/" + created.id()))
+        .body(created);
+  }
+
+  /** Lista as medidas; com {@code type}, devolve a série daquele indicador (dados da curva). */
+  @GetMapping
+  public List<MeasurementResponse> list(
+      @PathVariable UUID patientId, @RequestParam(required = false) MeasurementType type) {
+    return type == null ? service.list(patientId) : service.series(patientId, type);
+  }
+}
