@@ -57,7 +57,7 @@ public class User extends BaseEntity {
     this.name = name;
     this.email = email;
     this.passwordHash = passwordHash;
-    setRoles(roles);
+    this.roles = copyOf(roles);
   }
 
   public Clinic getClinic() {
@@ -96,8 +96,12 @@ public class User extends BaseEntity {
     return Set.copyOf(roles);
   }
 
-  public final void setRoles(Set<Role> roles) {
-    this.roles = roles.isEmpty() ? EnumSet.noneOf(Role.class) : EnumSet.copyOf(roles);
+  public void setRoles(Set<Role> roles) {
+    this.roles = copyOf(roles);
+  }
+
+  private static Set<Role> copyOf(Set<Role> roles) {
+    return roles.isEmpty() ? EnumSet.noneOf(Role.class) : EnumSet.copyOf(roles);
   }
 
   /** Verdadeiro se o usuário tem ao menos um perfil clínico (exige MFA). */
