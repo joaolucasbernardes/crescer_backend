@@ -2,6 +2,7 @@ package br.com.crescer.backend.security;
 
 import br.com.crescer.backend.audit.AccessLogFilter;
 import br.com.crescer.backend.audit.AuditService;
+import br.com.crescer.backend.tenant.TenantContextFilter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -48,8 +49,10 @@ public class SecurityConfig {
         .httpBasic(basic -> basic.disable())
         .formLogin(form -> form.disable())
         .logout(logout -> logout.disable())
-        // Auditoria de acesso após a autorização: o ator do JWT já está no contexto.
-        .addFilterAfter(new AccessLogFilter(auditService), AuthorizationFilter.class)
+        // Após a autorização, o ator/tenant do JWT já estão disponíveis: primeiro fixa o tenant
+        // (isolamento de dados), depois audita o acesso.
+        .addFilterAfter(new TenantContextFilter(), AuthorizationFilter.class)
+        .addFilterAfter(new AccessLogFilter(auditService), TenantContextFilter.class)
         .build();
   }
 
