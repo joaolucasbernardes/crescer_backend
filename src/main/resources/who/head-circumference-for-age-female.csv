@@ -1,0 +1,13 @@
+# OMS - Perímetro cefálico para idade, meninas (método LMS).
+# AMOSTRA DE DESENVOLVIMENTO: valores aproximados e em baixa resolução (apenas alguns pontos,
+# interpolados). Substitua pelas tabelas oficiais completas da OMS (Child Growth Standards) e
+# confira antes de qualquer uso com paciente real (claude.md §8).
+# Colunas: age_days,L,M,S
+age_days,L,M,S
+0,1,33.8787,0.03496
+183,1,42.1995,0.02935
+365,1,44.8927,0.02919
+730,1,47.1496,0.02938
+1096,1,48.4361,0.02950
+1461,1,49.2300,0.02968
+1826,1,49.7926,0.02989

@@ -1,0 +1,13 @@
+# OMS - Comprimento/estatura para idade, meninos (método LMS).
+# AMOSTRA DE DESENVOLVIMENTO: valores aproximados e em baixa resolução (apenas alguns pontos,
+# interpolados). Substitua pelas tabelas oficiais completas da OMS (Child Growth Standards) e
+# confira antes de qualquer uso com paciente real (claude.md §8).
+# Colunas: age_days,L,M,S
+age_days,L,M,S
+0,1,49.8842,0.03795
+183,1,67.6236,0.03165
+365,1,75.7488,0.03317
+730,1,87.1161,0.03551
+1096,1,96.0835,0.03731
+1461,1,103.3273,0.03875
+1826,1,110.2647,0.04000

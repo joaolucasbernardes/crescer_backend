@@ -1,0 +1,13 @@
+# OMS - Perímetro cefálico para idade, meninos (método LMS).
+# AMOSTRA DE DESENVOLVIMENTO: valores aproximados e em baixa resolução (apenas alguns pontos,
+# interpolados). Substitua pelas tabelas oficiais completas da OMS (Child Growth Standards) e
+# confira antes de qualquer uso com paciente real (claude.md §8).
+# Colunas: age_days,L,M,S
+age_days,L,M,S
+0,1,34.4618,0.03686
+183,1,43.3306,0.02906
+365,1,46.0726,0.02960
+730,1,48.2755,0.02950
+1096,1,49.5101,0.02944
+1461,1,50.2787,0.02944
+1826,1,50.8276,0.02948

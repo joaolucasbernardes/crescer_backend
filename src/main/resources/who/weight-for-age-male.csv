@@ -1,0 +1,13 @@
+# OMS - Peso para idade, meninos (método LMS).
+# AMOSTRA DE DESENVOLVIMENTO: valores aproximados e em baixa resolução (apenas alguns pontos,
+# interpolados). Substitua pelas tabelas oficiais completas da OMS (Child Growth Standards) e
+# confira antes de qualquer uso com paciente real (claude.md §8).
+# Colunas: age_days,L,M,S
+age_days,L,M,S
+0,0.3487,3.3464,0.14602
+183,0.1257,7.9340,0.11614
+365,-0.0731,9.6479,0.11045
+730,-0.2024,12.1515,0.10903
+1096,-0.3024,14.3429,0.10984
+1461,-0.3700,16.3489,0.11167
+1826,-0.4080,18.3366,0.11423

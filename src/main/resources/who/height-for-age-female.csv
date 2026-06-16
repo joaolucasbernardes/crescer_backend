@@ -1,0 +1,13 @@
+# OMS - Comprimento/estatura para idade, meninas (método LMS).
+# AMOSTRA DE DESENVOLVIMENTO: valores aproximados e em baixa resolução (apenas alguns pontos,
+# interpolados). Substitua pelas tabelas oficiais completas da OMS (Child Growth Standards) e
+# confira antes de qualquer uso com paciente real (claude.md §8).
+# Colunas: age_days,L,M,S
+age_days,L,M,S
+0,1,49.1477,0.03790
+183,1,65.7311,0.03330
+365,1,74.0150,0.03487
+730,1,85.7153,0.03764
+1096,1,95.0515,0.03945
+1461,1,102.7437,0.04075
+1826,1,109.4054,0.04207
