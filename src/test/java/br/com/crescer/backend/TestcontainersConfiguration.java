@@ -11,11 +11,11 @@ import org.testcontainers.utility.DockerImageName;
  * divergência entre o banco de teste e o de produção.
  */
 @TestConfiguration(proxyBeanMethods = false)
-class TestcontainersConfiguration {
+public class TestcontainersConfiguration {
 
   @Bean
   @ServiceConnection
-  PostgreSQLContainer<?> postgresContainer() {
+  public PostgreSQLContainer<?> postgresContainer() {
     return new PostgreSQLContainer<>(DockerImageName.parse("postgres:16-alpine"));
   }
 }
