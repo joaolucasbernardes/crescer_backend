@@ -62,6 +62,9 @@ crescer:
       issuer: crescer
       access-ttl: PT15M
       refresh-ttl: P7D
+  # MFA (TOTP). O issuer aparece no app autenticador da pessoa (rótulo da conta).
+  mfa:
+    issuer: Crescer
   # Seed de desenvolvimento (perfil dev). A senha vem do ambiente; nunca versionar segredo.
   seed:
     admin-email: ${CRESCER_SEED_ADMIN_EMAIL:admin@crescer.local}

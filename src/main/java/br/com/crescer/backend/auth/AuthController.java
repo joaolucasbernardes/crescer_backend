@@ -1,6 +1,7 @@
 package br.com.crescer.backend.auth;
 
 import br.com.crescer.backend.auth.dto.LoginRequest;
+import br.com.crescer.backend.auth.dto.LoginResponse;
 import br.com.crescer.backend.auth.dto.RefreshRequest;
 import br.com.crescer.backend.auth.dto.TokenResponse;
 import br.com.crescer.backend.security.SecurityUser;
@@ -25,24 +26,27 @@ public class AuthController {
   private final AuthenticationManager authenticationManager;
   private final TokenService tokenService;
   private final LoginRateLimiter rateLimiter;
+  private final AuthService authService;
 
   public AuthController(
       AuthenticationManager authenticationManager,
       TokenService tokenService,
-      LoginRateLimiter rateLimiter) {
+      LoginRateLimiter rateLimiter,
+      AuthService authService) {
     this.authenticationManager = authenticationManager;
     this.tokenService = tokenService;
     this.rateLimiter = rateLimiter;
+    this.authService = authService;
   }
 
   @PostMapping("/login")
-  public TokenResponse login(@Valid @RequestBody LoginRequest request, HttpServletRequest http) {
+  public LoginResponse login(@Valid @RequestBody LoginRequest request, HttpServletRequest http) {
     rateLimiter.check(http.getRemoteAddr());
     Authentication authentication =
         authenticationManager.authenticate(
             new UsernamePasswordAuthenticationToken(request.email(), request.password()));
     SecurityUser principal = (SecurityUser) authentication.getPrincipal();
-    return TokenResponse.of(tokenService.issue(principal.getDomainUser()));
+    return authService.login(principal.getDomainUser().getId(), request.code());
   }
 
   @PostMapping("/refresh")

@@ -36,6 +36,12 @@ public class User extends BaseEntity {
   @Column(nullable = false)
   private boolean active = true;
 
+  @Column(name = "mfa_secret", length = 64)
+  private String mfaSecret;
+
+  @Column(name = "mfa_enabled", nullable = false)
+  private boolean mfaEnabled = false;
+
   @ElementCollection(fetch = FetchType.EAGER)
   @CollectionTable(name = "app_user_role", joinColumns = @JoinColumn(name = "user_id"))
   @Column(name = "role", nullable = false, length = 32)
@@ -97,5 +103,21 @@ public class User extends BaseEntity {
   /** Verdadeiro se o usuário tem ao menos um perfil clínico (exige MFA). */
   public boolean hasClinicalRole() {
     return roles.stream().anyMatch(Role::isClinical);
+  }
+
+  public String getMfaSecret() {
+    return mfaSecret;
+  }
+
+  public void setMfaSecret(String mfaSecret) {
+    this.mfaSecret = mfaSecret;
+  }
+
+  public boolean isMfaEnabled() {
+    return mfaEnabled;
+  }
+
+  public void setMfaEnabled(boolean mfaEnabled) {
+    this.mfaEnabled = mfaEnabled;
   }
 }
