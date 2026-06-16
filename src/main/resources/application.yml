@@ -55,3 +55,15 @@ management:
 logging:
   level:
     root: INFO
+
+crescer:
+  security:
+    jwt:
+      issuer: crescer
+      access-ttl: PT15M
+      refresh-ttl: P7D
+  # Seed de desenvolvimento (perfil dev). A senha vem do ambiente; nunca versionar segredo.
+  seed:
+    admin-email: ${CRESCER_SEED_ADMIN_EMAIL:admin@crescer.local}
+    admin-password: ${CRESCER_SEED_ADMIN_PASSWORD:}
+    clinic-name: "Clínica Demonstração"
