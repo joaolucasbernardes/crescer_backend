@@ -211,6 +211,10 @@
                     <includeTests>false</includeTests>
                     <printFailingErrors>true</printFailingErrors>
                     <failOnViolation>true</failOnViolation>
+                    <!-- Não analisar código gerado (ex.: mappers do MapStruct). -->
+                    <excludeRoots>
+                        <excludeRoot>target/generated-sources/annotations</excludeRoot>
+                    </excludeRoots>
                 </configuration>
                 <executions>
                     <execution>
