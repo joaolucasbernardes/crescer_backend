@@ -41,6 +41,22 @@ class LmsCalculatorTest {
   }
 
   @Test
+  void valueForZeroZIsTheMedian() {
+    LmsParameters lms = new LmsParameters(0.7, 9.5, 0.12);
+
+    assertThat(calculator.valueForZ(0.0, lms)).isCloseTo(9.5, within(1e-9));
+  }
+
+  @Test
+  void valueForZIsInverseOfZScore() {
+    // valueForZ deve desfazer zScore: partindo de um z, o valor recuperado reproduz o mesmo z.
+    LmsParameters lms = new LmsParameters(-0.3, 12.0, 0.09);
+
+    double value = calculator.valueForZ(1.5, lms);
+    assertThat(calculator.zScore(value, lms)).isCloseTo(1.5, within(1e-9));
+  }
+
+  @Test
   void normalCdfMatchesKnownPercentiles() {
     assertThat(calculator.percentileFromZ(0.0)).isCloseTo(0.5, within(1e-4));
     assertThat(calculator.percentileFromZ(1.0)).isCloseTo(0.8413, within(1e-3));
