@@ -1,0 +1,19 @@
+# Marcos do desenvolvimento infantil — base Caderneta da Criança / SBP.
+# AMOSTRA DE DESENVOLVIMENTO: conjunto representativo com idades-limite aproximadas (dias).
+# Confira e ajuste conforme a referência clínica vigente antes do uso com paciente real
+# (claude.md §8). A "idade-limite" é a idade até a qual o marco normalmente é atingido;
+# passá-la sem atingir gera sinal de atenção (não diagnóstico).
+# Colunas: code,domain,description,limit_age_days
+code,domain,description,limit_age_days
+SMILE,SOCIAL,Sorriso social,90
+HEAD_CONTROL,MOTOR,Sustenta a cabeça,120
+REACH,MOTOR,Alcança objetos,180
+SIT,MOTOR,Senta sem apoio,300
+BABBLE,LANGUAGE,Balbucia (lalação),300
+CRAWL,MOTOR,Engatinha,360
+PINCER,MOTOR,Faz pinça,360
+FIRST_WORDS,LANGUAGE,Fala primeiras palavras,450
+WALK,MOTOR,Anda sozinho,540
+POINT,SOCIAL,Aponta para pedir,540
+TWO_WORDS,LANGUAGE,Une duas palavras,720
+SYMBOLIC_PLAY,COGNITIVE,Brincadeira simbólica,900
