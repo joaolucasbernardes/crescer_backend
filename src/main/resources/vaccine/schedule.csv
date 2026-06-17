@@ -1,0 +1,24 @@
+# Calendário vacinal infantil — base PNI (Programa Nacional de Imunizações).
+# AMOSTRA DE DESENVOLVIMENTO: subconjunto representativo do primeiro ano e início do segundo.
+# Confira e atualize conforme o calendário PNI/SBP vigente antes do uso com paciente real
+# (claude.md §8/§10). A camada configurável da SBP (RN-08) pode ser acrescentada aqui.
+# Colunas: vaccine_code,vaccine_name,dose_number,recommended_age_days
+vaccine_code,vaccine_name,dose_number,recommended_age_days
+BCG,BCG,1,0
+HEPB,Hepatite B,1,0
+PENTA,Pentavalente (DTP/Hib/HepB),1,60
+PENTA,Pentavalente (DTP/Hib/HepB),2,120
+PENTA,Pentavalente (DTP/Hib/HepB),3,180
+VIP,Poliomielite inativada,1,60
+VIP,Poliomielite inativada,2,120
+VIP,Poliomielite inativada,3,180
+ROTA,Rotavírus humano,1,60
+ROTA,Rotavírus humano,2,120
+PNEUMO10,Pneumocócica 10-valente,1,60
+PNEUMO10,Pneumocócica 10-valente,2,120
+PNEUMO10,Pneumocócica 10-valente,3,365
+MENINGOC,Meningocócica C,1,90
+MENINGOC,Meningocócica C,2,150
+MENINGOC,Meningocócica C,3,365
+FA,Febre amarela,1,270
+SCR,Tríplice viral (sarampo/caxumba/rubéola),1,365
