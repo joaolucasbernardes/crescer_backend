@@ -49,10 +49,19 @@ public class LmsCalculator {
 
   /** Valor medido correspondente a um múltiplo {@code sd} de desvio-padrão, na escala LMS. */
   private double valueAtSd(int sd, LmsParameters lms) {
+    return valueForZ(sd, lms);
+  }
+
+  /**
+   * Inverso do escore-z na escala LMS: o valor medido X correspondente a um z dado — X =
+   * M·(1+L·S·z)^(1/L), ou M·e^(S·z) quando L = 0. Base para desenhar as linhas de percentil da
+   * curva (cada percentil corresponde a um z fixo).
+   */
+  public double valueForZ(double z, LmsParameters lms) {
     double l = lms.l();
     double m = lms.m();
     double s = lms.s();
-    return l == 0.0 ? m * Math.exp(s * sd) : m * Math.pow(1.0 + l * s * sd, 1.0 / l);
+    return l == 0.0 ? m * Math.exp(s * z) : m * Math.pow(1.0 + l * s * z, 1.0 / l);
   }
 
   private GrowthClassification classify(double z) {

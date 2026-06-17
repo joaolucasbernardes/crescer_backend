@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.NavigableMap;
@@ -60,6 +61,21 @@ public class WhoGrowthReference {
       return Optional.empty();
     }
     return Optional.of(interpolate(ageDays, low, high));
+  }
+
+  /** Par (idade em dias, LMS) de um ponto tabelado, base para desenhar a curva de referência. */
+  public record AgeLms(int ageDays, LmsParameters lms) {}
+
+  /**
+   * Pontos tabelados (ordenados por idade) do indicador/sexo, para traçar as linhas de percentil da
+   * curva. Lista vazia se não houver tabela carregada.
+   */
+  public List<AgeLms> pointsFor(GrowthIndicator indicator, BiologicalSex sex) {
+    NavigableMap<Integer, LmsParameters> table = tables.get(key(indicator, sex));
+    if (table == null) {
+      return List.of();
+    }
+    return table.entrySet().stream().map(e -> new AgeLms(e.getKey(), e.getValue())).toList();
   }
 
   private static LmsParameters interpolate(

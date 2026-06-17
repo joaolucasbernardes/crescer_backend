@@ -3,15 +3,23 @@ package br.com.crescer.backend.growth;
 import br.com.crescer.backend.clinic.Clinic;
 import br.com.crescer.backend.clinic.ClinicRepository;
 import br.com.crescer.backend.growth.dto.CreateMeasurementRequest;
+import br.com.crescer.backend.growth.dto.GrowthCurveResponse;
+import br.com.crescer.backend.growth.dto.GrowthCurveResponse.CurvePoint;
+import br.com.crescer.backend.growth.dto.GrowthCurveResponse.PercentileLine;
 import br.com.crescer.backend.growth.dto.MeasurementResponse;
 import br.com.crescer.backend.growth.lms.GrowthResult;
 import br.com.crescer.backend.growth.lms.LmsCalculator;
 import br.com.crescer.backend.growth.lms.LmsParameters;
 import br.com.crescer.backend.growth.lms.WhoGrowthReference;
+import br.com.crescer.backend.growth.lms.WhoGrowthReference.AgeLms;
+import br.com.crescer.backend.patient.BiologicalSex;
 import br.com.crescer.backend.patient.Patient;
 import br.com.crescer.backend.patient.PatientRepository;
 import br.com.crescer.backend.tenant.TenantContext;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -79,6 +87,45 @@ public class MeasurementService {
   public List<MeasurementResponse> list(UUID patientId) {
     scopedPatient(patientId);
     return measurements.findByPatient(patientId).stream().map(this::toResponse).toList();
+  }
+
+  /** Percentis padrão das curvas da OMS e o escore-z correspondente a cada um. */
+  private record Percentile(int label, double zScore) {}
+
+  private static final List<Percentile> PERCENTILES =
+      List.of(
+          new Percentile(3, -1.880_79),
+          new Percentile(15, -1.036_43),
+          new Percentile(50, 0.0),
+          new Percentile(85, 1.036_43),
+          new Percentile(97, 1.880_79));
+
+  /**
+   * Curva de referência da OMS para o tipo de medida, no sexo do paciente: cada linha de percentil
+   * é o valor que corresponde àquele z em cada idade tabelada (RN-05). Escopada por clínica (P-06).
+   */
+  @Transactional(readOnly = true)
+  public GrowthCurveResponse referenceCurve(UUID patientId, MeasurementType type) {
+    Patient patient = scopedPatient(patientId);
+    BiologicalSex sex = patient.getSex();
+    List<AgeLms> points = reference.pointsFor(type.indicator(), sex);
+
+    List<PercentileLine> lines = new ArrayList<>(PERCENTILES.size());
+    for (Percentile p : PERCENTILES) {
+      List<CurvePoint> curve =
+          points.stream()
+              .map(
+                  pt ->
+                      new CurvePoint(
+                          pt.ageDays(), round(calculator.valueForZ(p.zScore(), pt.lms()))))
+              .toList();
+      lines.add(new PercentileLine(p.label(), curve));
+    }
+    return new GrowthCurveResponse(type, sex, lines);
+  }
+
+  private static double round(double value) {
+    return BigDecimal.valueOf(value).setScale(2, RoundingMode.HALF_UP).doubleValue();
   }
 
   private void applyGrowth(Patient patient, Measurement measurement) {

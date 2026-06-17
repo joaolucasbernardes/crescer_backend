@@ -1,6 +1,7 @@
 package br.com.crescer.backend.growth;
 
 import br.com.crescer.backend.growth.dto.CreateMeasurementRequest;
+import br.com.crescer.backend.growth.dto.GrowthCurveResponse;
 import br.com.crescer.backend.growth.dto.MeasurementResponse;
 import jakarta.validation.Valid;
 import java.net.URI;
@@ -45,5 +46,12 @@ public class MeasurementController {
   public List<MeasurementResponse> list(
       @PathVariable UUID patientId, @RequestParam(required = false) MeasurementType type) {
     return type == null ? service.list(patientId) : service.series(patientId, type);
+  }
+
+  /** Curva de referência da OMS (linhas de percentil) para o indicador, no sexo do paciente. */
+  @GetMapping("/reference")
+  public GrowthCurveResponse reference(
+      @PathVariable UUID patientId, @RequestParam MeasurementType type) {
+    return service.referenceCurve(patientId, type);
   }
 }
