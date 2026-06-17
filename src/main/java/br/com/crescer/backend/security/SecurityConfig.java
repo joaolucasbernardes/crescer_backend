@@ -3,6 +3,8 @@ package br.com.crescer.backend.security;
 import br.com.crescer.backend.audit.AccessLogFilter;
 import br.com.crescer.backend.audit.AuditService;
 import br.com.crescer.backend.tenant.TenantContextFilter;
+import java.util.List;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -16,6 +18,10 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 /**
  * Configuração de segurança: nega por padrão (P-01), API stateless validando JWT (RS256) e senhas
@@ -24,6 +30,7 @@ import org.springframework.security.web.access.intercept.AuthorizationFilter;
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
+@EnableConfigurationProperties(CorsProperties.class)
 public class SecurityConfig {
 
   /** Rotas públicas: autenticação, verificação de saúde e smoke test. */
@@ -31,16 +38,36 @@ public class SecurityConfig {
     "/api/v1/auth/**", "/actuator/health", "/actuator/health/**", "/actuator/info", "/api/v1/ping"
   };
 
+  // A API só devolve JSON; uma CSP restritiva protege as páginas de erro contra injeção.
+  private static final String CONTENT_SECURITY_POLICY =
+      "default-src 'none'; frame-ancestors 'none'; base-uri 'none'";
+  private static final long HSTS_MAX_AGE_SECONDS = 31_536_000L; // 1 ano
+
   @Bean
   public SecurityFilterChain securityFilterChain(
       HttpSecurity http,
       JwtAuthenticationConverter jwtAuthenticationConverter,
-      AuditService auditService)
+      AuditService auditService,
+      CorsConfigurationSource corsConfigurationSource)
       throws Exception {
     return http
         // API stateless com token no header Authorization: não há sessão/cookie a proteger,
         // então o CSRF clássico não se aplica (ver claude.md 7.2). Suprimido no FindSecBugs.
         .csrf(csrf -> csrf.disable())
+        .cors(cors -> cors.configurationSource(corsConfigurationSource))
+        // Cabeçalhos de segurança (A02): CSP, HSTS, anti-clickjacking, anti-sniff e políticas
+        // restritivas de referrer e de recursos do navegador.
+        .headers(
+            headers ->
+                headers
+                    .contentSecurityPolicy(csp -> csp.policyDirectives(CONTENT_SECURITY_POLICY))
+                    .frameOptions(frame -> frame.deny())
+                    .httpStrictTransportSecurity(
+                        hsts -> hsts.includeSubDomains(true).maxAgeInSeconds(HSTS_MAX_AGE_SECONDS))
+                    .referrerPolicy(ref -> ref.policy(ReferrerPolicy.NO_REFERRER))
+                    .permissionsPolicyHeader(
+                        permissions ->
+                            permissions.policy("geolocation=(), camera=(), microphone=()")))
         .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
         .authorizeHttpRequests(
             auth -> auth.requestMatchers(PUBLIC_ENDPOINTS).permitAll().anyRequest().authenticated())
@@ -54,6 +81,25 @@ public class SecurityConfig {
         .addFilterAfter(new TenantContextFilter(), AuthorizationFilter.class)
         .addFilterAfter(new AccessLogFilter(auditService), TenantContextFilter.class)
         .build();
+  }
+
+  /**
+   * CORS restrito às origens conhecidas (7.2). Como a API usa JWT no header (sem cookie de sessão),
+   * não habilitamos credenciais. Lista vazia de origens nega qualquer requisição cruzada.
+   */
+  @Bean
+  public CorsConfigurationSource corsConfigurationSource(CorsProperties corsProperties) {
+    CorsConfiguration config = new CorsConfiguration();
+    config.setAllowedOrigins(corsProperties.getAllowedOrigins());
+    config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+    config.setAllowedHeaders(List.of("Authorization", "Content-Type"));
+    config.setExposedHeaders(List.of("Location"));
+    config.setAllowCredentials(false);
+    config.setMaxAge(3600L);
+
+    UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+    source.registerCorsConfiguration("/api/**", config);
+    return source;
   }
 
   @Bean
