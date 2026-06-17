@@ -1,0 +1,44 @@
+[
+  {
+    "code": "BREASTFEEDING",
+    "title": "Aleitamento materno exclusivo",
+    "body": "Nos primeiros 6 meses, o leite materno em livre demanda atende a todas as necessidades do bebê. Procure o pediatra em caso de dificuldade na amamentação.",
+    "minAgeDays": 0,
+    "maxAgeDays": 180
+  },
+  {
+    "code": "SAFE_SLEEP",
+    "title": "Sono seguro",
+    "body": "Coloque o bebê para dormir de barriga para cima, em colchão firme, sem travesseiros ou objetos soltos no berço.",
+    "minAgeDays": 0,
+    "maxAgeDays": 365
+  },
+  {
+    "code": "COMPLEMENTARY_FEEDING",
+    "title": "Introdução alimentar",
+    "body": "A partir dos 6 meses, inicie a oferta de alimentos variados mantendo o leite materno. Ofereça com paciência, sem forçar, respeitando os sinais do bebê.",
+    "minAgeDays": 165,
+    "maxAgeDays": 365
+  },
+  {
+    "code": "ORAL_HEALTH",
+    "title": "Saúde bucal",
+    "body": "Com a chegada dos primeiros dentes, faça a higiene com escova macia e pouca pasta com flúor. Evite mamadeiras adoçadas e açúcar no primeiro ano.",
+    "minAgeDays": 180,
+    "maxAgeDays": 1095
+  },
+  {
+    "code": "ACCIDENT_PREVENTION_TODDLER",
+    "title": "Prevenção de acidentes",
+    "body": "Quando a criança começa a engatinhar e andar, proteja tomadas, escadas e quinas, e mantenha produtos de limpeza e medicamentos fora do alcance.",
+    "minAgeDays": 270,
+    "maxAgeDays": 1825
+  },
+  {
+    "code": "SCREEN_TIME",
+    "title": "Tempo de tela",
+    "body": "Evite telas antes dos 2 anos. Priorize brincadeiras, leitura e interação, que estimulam o desenvolvimento.",
+    "minAgeDays": 0,
+    "maxAgeDays": 1095
+  }
+]
