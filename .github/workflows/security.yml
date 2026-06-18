@@ -61,3 +61,56 @@ jobs:
           path: target/dependency-check-report.html
           if-no-files-found: ignore
           retention-days: 14
+
+  # Scan da imagem de contêiner (SO + libs) por CVEs conhecidas (A03). Falha em HIGH/CRITICAL com
+  # correção disponível; ignora as sem correção para não travar por ruído do sistema base.
+  container-scan:
+    name: Trivy image scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build image
+        run: docker build -t crescer-backend:scan .
+
+      - name: Scan image with Trivy
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: crescer-backend:scan
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"
+          format: table
+
+  # DAST: ZAP baseline (passivo) contra a API rodando. Pesado (sobe a stack inteira), então só no
+  # agendado e sob demanda. Não bloqueia por avisos (-I); o relatório fica como artefato.
+  dast:
+    name: OWASP ZAP baseline
+    runs-on: ubuntu-latest
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Start application stack
+        run: docker compose up -d --build
+
+      - name: Wait for API health
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:8080/actuator/health | grep -q UP; then
+              echo "API pronta"; exit 0
+            fi
+            sleep 10
+          done
+          echo "API não ficou pronta a tempo"; docker compose logs app; exit 1
+
+      - name: ZAP baseline scan
+        uses: zaproxy/action-baseline@v0.12.0
+        with:
+          target: http://localhost:8080/api/v1/ping
+          cmd_options: "-I"
+          allow_issue_writing: false
+
+      - name: Stop application stack
+        if: always()
+        run: docker compose down -v
