@@ -73,8 +73,31 @@ public class MeasurementService {
             ageDays,
             origin);
 
-    applyGrowth(patient, measurement);
+    recomputeGrowth(patient, measurement);
     return toResponse(measurements.save(measurement));
+  }
+
+  /**
+   * Corrige uma medida lançada com erro (ex.: peso digitado como 2500 em vez de 25). Recalcula a
+   * idade na data e o resultado na curva. Escopado pelo paciente para evitar IDOR (P-06); a
+   * alteração fica registrada na auditoria pelo filtro de acesso.
+   */
+  @Transactional
+  public MeasurementResponse update(
+      UUID patientId, UUID measurementId, CreateMeasurementRequest request) {
+    Patient patient = scopedPatient(patientId);
+    Measurement measurement = scopedMeasurement(patientId, measurementId);
+    int ageDays = ageInDays(patient, request);
+    measurement.correct(request.type(), request.value(), request.measuredOn(), ageDays);
+    recomputeGrowth(patient, measurement);
+    return toResponse(measurement);
+  }
+
+  /** Remove uma medida lançada por engano. Escopada pelo paciente (P-06). */
+  @Transactional
+  public void delete(UUID patientId, UUID measurementId) {
+    scopedPatient(patientId);
+    measurements.delete(scopedMeasurement(patientId, measurementId));
   }
 
   @Transactional(readOnly = true)
@@ -128,12 +151,18 @@ public class MeasurementService {
     return BigDecimal.valueOf(value).setScale(2, RoundingMode.HALF_UP).doubleValue();
   }
 
-  private void applyGrowth(Patient patient, Measurement measurement) {
+  /**
+   * (Re)calcula z-score/percentil/classificação na curva da OMS. Sem referência para a idade, zera
+   * o resultado (RN-05 não bloqueia) — importante na correção, para não deixar um cálculo antigo
+   * preso a um valor que mudou.
+   */
+  private void recomputeGrowth(Patient patient, Measurement measurement) {
     Optional<LmsParameters> lms =
         reference.lmsFor(
             measurement.getType().indicator(), patient.getSex(), measurement.getAgeDays());
     if (lms.isEmpty()) {
-      return; // sem referência para a idade: guarda a medida sem z-score (RN-05 não bloqueia)
+      measurement.applyGrowth(null, null, null);
+      return;
     }
     GrowthResult result = calculator.evaluate(measurement.getValue().doubleValue(), lms.get());
     measurement.applyGrowth(result.zScore(), result.percentile(), result.classification());
@@ -153,6 +182,13 @@ public class MeasurementService {
         .findScopedById(patientId)
         .orElseThrow(
             () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Paciente não encontrado."));
+  }
+
+  private Measurement scopedMeasurement(UUID patientId, UUID measurementId) {
+    return measurements
+        .findScoped(patientId, measurementId)
+        .orElseThrow(
+            () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Medida não encontrada."));
   }
 
   private MeasurementResponse toResponse(Measurement m) {

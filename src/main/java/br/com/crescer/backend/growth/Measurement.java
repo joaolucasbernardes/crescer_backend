@@ -82,6 +82,17 @@ public class Measurement extends TenantScopedEntity {
     this.classification = classification;
   }
 
+  /**
+   * Corrige uma medida lançada com erro (ex.: 2500 no lugar de 25). O recálculo na curva é refeito
+   * pelo serviço. A origem não muda — quem informou continua sendo quem informou.
+   */
+  public void correct(MeasurementType type, BigDecimal value, LocalDate measuredOn, int ageDays) {
+    this.type = type;
+    this.value = value;
+    this.measuredOn = measuredOn;
+    this.ageDays = ageDays;
+  }
+
   public Patient getPatient() {
     return patient;
   }
