@@ -14,16 +14,19 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Profile;
+import org.springframework.core.annotation.Order;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Cria, em ambiente de desenvolvimento, uma clínica e um admin inicial quando o banco está vazio —
- * para conseguir autenticar localmente. Nunca roda em produção (perfil dev apenas).
+ * para conseguir autenticar localmente. Nunca roda em produção (perfil dev apenas). Roda antes do
+ * seeder do catálogo de vacinas (a clínica precisa existir primeiro).
  */
 @Component
 @Profile("dev")
+@Order(1)
 public class DevDataSeeder implements ApplicationRunner {
 
   private static final Logger LOG = LoggerFactory.getLogger(DevDataSeeder.class);
@@ -61,13 +64,15 @@ public class DevDataSeeder implements ApplicationRunner {
     String password = adminPassword.isBlank() ? randomPassword() : adminPassword;
 
     Clinic clinic = clinics.save(new Clinic(clinicName));
+    // O dono do consultório é o próprio pediatra: administra a clínica (ADMIN) e atende
+    // (MEDICO). Sem o papel clínico ele não conseguiria calcular dose, prescrever ou evoluir.
     users.save(
         new User(
             clinic,
             "Administrador",
             adminEmail,
             passwordEncoder.encode(password),
-            EnumSet.of(Role.ADMIN)));
+            EnumSet.of(Role.ADMIN, Role.MEDICO)));
 
     if (adminPassword.isBlank()) {
       LOG.warn(
