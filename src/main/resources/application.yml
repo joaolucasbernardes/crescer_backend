@@ -83,6 +83,12 @@ crescer:
   # MFA (TOTP). O issuer aparece no app autenticador da pessoa (rótulo da conta).
   mfa:
     issuer: Crescer
+  # Autocomplete de nome de medicamento (RxTerms da NLM, gratuita e sem chave). Só o NOME — a dose
+  # continua sendo do médico. Destino ÚNICO e fixo: é a allowlist anti-SSRF (A01). Dá para desligar.
+  medication:
+    enabled: ${CRESCER_MEDICATION_SEARCH_ENABLED:true}
+    base-url: ${CRESCER_MEDICATION_SEARCH_URL:https://clinicaltables.nlm.nih.gov}
+    max-results: 8
   # Seed de desenvolvimento (perfil dev). A senha vem do ambiente; nunca versionar segredo.
   seed:
     admin-email: ${CRESCER_SEED_ADMIN_EMAIL:admin@crescer.local}

@@ -40,5 +40,7 @@ RUN chown -R crescer:crescer /app
 USER crescer
 
 EXPOSE 8080
-ENV JAVA_OPTS="-XX:MaxRAMPercentage=75.0"
+# egd=/dev/urandom evita o bloqueio de entropia do SecureRandom no primeiro handshake TLS
+# (cold start em container), que fazia a busca externa de medicamento estourar o timeout.
+ENV JAVA_OPTS="-XX:MaxRAMPercentage=75.0 -Djava.security.egd=file:/dev/urandom"
 ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar /app/app.jar"]
