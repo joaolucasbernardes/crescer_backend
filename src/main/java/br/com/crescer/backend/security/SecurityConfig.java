@@ -33,9 +33,14 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 @EnableConfigurationProperties(CorsProperties.class)
 public class SecurityConfig {
 
-  /** Rotas públicas: autenticação, verificação de saúde e smoke test. */
+  /** Rotas públicas: autenticação (médico e responsável), verificação de saúde e smoke test. */
   private static final String[] PUBLIC_ENDPOINTS = {
-    "/api/v1/auth/**", "/actuator/health", "/actuator/health/**", "/actuator/info", "/api/v1/ping"
+    "/api/v1/auth/**",
+    "/api/v1/guardian/auth/**",
+    "/actuator/health",
+    "/actuator/health/**",
+    "/actuator/info",
+    "/api/v1/ping"
   };
 
   // A API só devolve JSON; uma CSP restritiva protege as páginas de erro contra injeção.
