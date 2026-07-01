@@ -94,3 +94,6 @@ crescer:
     admin-email: ${CRESCER_SEED_ADMIN_EMAIL:admin@crescer.local}
     admin-password: ${CRESCER_SEED_ADMIN_PASSWORD:}
     clinic-name: "Clínica Demonstração"
+    guardian-email: ${CRESCER_SEED_GUARDIAN_EMAIL:responsavel@crescer.local}
+    guardian-password: ${CRESCER_SEED_GUARDIAN_PASSWORD:}
+    child-name: "Sofia Demonstração"
