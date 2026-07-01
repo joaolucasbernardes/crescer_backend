@@ -1,5 +1,6 @@
 package br.com.crescer.backend.guardian;
 
+import br.com.crescer.backend.guardian.dto.AddressResponse;
 import br.com.crescer.backend.guardian.dto.GuardianResponse;
 import org.mapstruct.Mapper;
 
@@ -8,4 +9,6 @@ import org.mapstruct.Mapper;
 public interface GuardianMapper {
 
   GuardianResponse toResponse(Guardian guardian);
+
+  AddressResponse toResponse(Address address);
 }

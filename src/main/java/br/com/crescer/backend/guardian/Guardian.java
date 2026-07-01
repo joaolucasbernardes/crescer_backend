@@ -3,6 +3,7 @@ package br.com.crescer.backend.guardian;
 import br.com.crescer.backend.clinic.Clinic;
 import br.com.crescer.backend.tenant.TenantScopedEntity;
 import jakarta.persistence.Column;
+import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
 
@@ -24,6 +25,8 @@ public class Guardian extends TenantScopedEntity {
 
   @Column(length = 20)
   private String phone;
+
+  @Embedded private Address address;
 
   protected Guardian() {
     // exigido pelo JPA
@@ -67,5 +70,13 @@ public class Guardian extends TenantScopedEntity {
 
   public void setPhone(String phone) {
     this.phone = phone;
+  }
+
+  public Address getAddress() {
+    return address;
+  }
+
+  public void setAddress(Address address) {
+    this.address = address;
   }
 }

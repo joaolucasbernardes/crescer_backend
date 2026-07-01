@@ -3,6 +3,7 @@ package br.com.crescer.backend.guardian;
 import br.com.crescer.backend.clinic.Clinic;
 import br.com.crescer.backend.clinic.ClinicRepository;
 import br.com.crescer.backend.common.web.PagedResponse;
+import br.com.crescer.backend.guardian.dto.AddressRequest;
 import br.com.crescer.backend.guardian.dto.CreateGuardianRequest;
 import br.com.crescer.backend.guardian.dto.GuardianResponse;
 import br.com.crescer.backend.guardian.dto.UpdateGuardianRequest;
@@ -34,6 +35,7 @@ public class GuardianService {
     Clinic clinic = clinics.getReferenceById(currentClinicId());
     Guardian guardian =
         new Guardian(clinic, request.fullName(), request.cpf(), request.email(), request.phone());
+    guardian.setAddress(toAddress(request.address()));
     return mapper.toResponse(guardians.save(guardian));
   }
 
@@ -54,7 +56,23 @@ public class GuardianService {
     guardian.setCpf(request.cpf());
     guardian.setEmail(request.email());
     guardian.setPhone(request.phone());
+    guardian.setAddress(toAddress(request.address()));
     return mapper.toResponse(guardian);
+  }
+
+  /** Converte o endereço do request em value object; ausência de endereço vira {@code null}. */
+  private static Address toAddress(AddressRequest req) {
+    if (req == null) {
+      return null;
+    }
+    return new Address(
+        req.postalCode(),
+        req.street(),
+        req.number(),
+        req.complement(),
+        req.neighborhood(),
+        req.city(),
+        req.state());
   }
 
   @Transactional

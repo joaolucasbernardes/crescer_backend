@@ -10,5 +10,6 @@ public record GuardianResponse(
     String cpf,
     String email,
     String phone,
+    AddressResponse address,
     Instant createdAt,
     Instant updatedAt) {}
