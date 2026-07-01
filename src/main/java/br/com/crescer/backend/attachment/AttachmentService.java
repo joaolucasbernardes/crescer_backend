@@ -25,9 +25,6 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 public class AttachmentService {
 
-  /**
-   * Teto de tamanho por arquivo (10 MB). O multipart do servidor também limita, em defesa dupla.
-   */
   private static final long MAX_SIZE_BYTES = 10L * 1024 * 1024;
 
   /** Tipos aceitos e a extensão canônica de cada um. */
