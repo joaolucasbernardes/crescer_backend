@@ -101,6 +101,7 @@ public class AppointmentService {
     return new AppointmentResponse(
         a.getId(),
         a.getPatient().getId(),
+        a.getPatient().getFullName(),
         a.getScheduledAt(),
         a.getReason(),
         a.getStatus(),
