@@ -67,6 +67,22 @@ public class VaccinationService {
     return toResponse(applied);
   }
 
+  /**
+   * Exclui uma dose aplicada lançada por engano. Registrar dose não é ato assinado e imutável; o
+   * erro precisa ser reversível. Escopado pelo paciente (P-06); a ação fica na auditoria. Ao
+   * remover, a situação vacinal é recalculada (a dose deixa de constar como aplicada).
+   */
+  @Transactional
+  public void delete(UUID patientId, UUID appliedVaccineId) {
+    scopedPatient(patientId);
+    AppliedVaccine dose =
+        appliedVaccines
+            .findScoped(patientId, appliedVaccineId)
+            .orElseThrow(
+                () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Dose não encontrada."));
+    appliedVaccines.delete(dose);
+  }
+
   @Transactional(readOnly = true)
   public List<AppliedVaccineResponse> listApplied(UUID patientId) {
     scopedPatient(patientId);
