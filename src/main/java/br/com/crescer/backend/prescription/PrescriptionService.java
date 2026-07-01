@@ -71,6 +71,24 @@ public class PrescriptionService {
             () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Prescrição não encontrada."));
   }
 
+  /**
+   * Exclui uma prescrição emitida por engano. Poder exclusivo do ADMIN (gate no controller); a
+   * exclusão (e seus itens, em cascata) fica registrada na auditoria. Escopado pelo paciente
+   * (P-06).
+   */
+  @Transactional
+  public void delete(UUID patientId, UUID prescriptionId) {
+    scopedPatient(patientId);
+    Prescription prescription =
+        prescriptions
+            .findScoped(patientId, prescriptionId)
+            .orElseThrow(
+                () ->
+                    new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Prescrição não encontrada."));
+    prescriptions.delete(prescription);
+  }
+
   private Patient scopedPatient(UUID patientId) {
     return patients
         .findScopedById(patientId)
