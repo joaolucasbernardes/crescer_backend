@@ -65,8 +65,10 @@ logging:
 crescer:
   web:
     cors:
-      # Origens permitidas (separadas por vírgula). Default = SPA do médico em desenvolvimento (Vite).
-      allowed-origins: ${CRESCER_CORS_ALLOWED_ORIGINS:http://localhost:5173}
+      # Origens permitidas — padrões separados por vírgula (curinga de porta/host permitido, ex.:
+      # http://localhost:*). Default cobre o médico (5173) e a família (5174) em dev; a LAN vem do
+      # ambiente (CRESCER_CORS_ALLOWED_ORIGINS) para o acesso pelo celular.
+      allowed-origins: ${CRESCER_CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:5174}
   # Storage S3-compatível dos anexos clínicos (MinIO no início). Credenciais vêm do ambiente.
   storage:
     bucket: ${AWS_S3_BUCKET:crescer}

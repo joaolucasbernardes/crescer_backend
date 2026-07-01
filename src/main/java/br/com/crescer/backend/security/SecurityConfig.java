@@ -90,12 +90,14 @@ public class SecurityConfig {
 
   /**
    * CORS restrito às origens conhecidas (7.2). Como a API usa JWT no header (sem cookie de sessão),
-   * não habilitamos credenciais. Lista vazia de origens nega qualquer requisição cruzada.
+   * não habilitamos credenciais. Lista vazia de origens nega qualquer requisição cruzada. Usa
+   * padrões ({@code allowedOriginPatterns}) para admitir curingas de porta/host — útil para o
+   * médico e o app da família servidos em portas distintas e acessados por IP de LAN (celular).
    */
   @Bean
   public CorsConfigurationSource corsConfigurationSource(CorsProperties corsProperties) {
     CorsConfiguration config = new CorsConfiguration();
-    config.setAllowedOrigins(corsProperties.getAllowedOrigins());
+    config.setAllowedOriginPatterns(corsProperties.getAllowedOrigins());
     config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
     config.setAllowedHeaders(List.of("Authorization", "Content-Type"));
     config.setExposedHeaders(List.of("Location"));
