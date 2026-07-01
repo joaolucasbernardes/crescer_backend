@@ -1,5 +1,5 @@
 # Ambiente de desenvolvimento do Crescer (paridade com produção).
-# Sobe API (Spring Boot) + PostgreSQL 16 + Redis + MinIO + frontend (Nginx).
+# Sobe API (Spring Boot) + PostgreSQL 16 + Redis + MinIO + frontend do médico e app da família (Nginx).
 
 services:
   frontend:
@@ -14,6 +14,24 @@ services:
     restart: unless-stopped
     ports:
       - "${FRONTEND_PORT:-5173}:80"
+    depends_on:
+      app:
+        condition: service_healthy
+    networks:
+      - crescer
+
+  # App da família (PWA do responsável). Mesmo padrão do frontend: Nginx serve o build e faz
+  # proxy de /api ao backend (mesma origem), para instalar/abrir no celular via LAN.
+  familia:
+    build:
+      context: ../frontend
+      dockerfile: apps/familia/Dockerfile
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-/api/v1}
+    image: crescer-familia:dev
+    restart: unless-stopped
+    ports:
+      - "${FAMILIA_PORT:-5174}:80"
     depends_on:
       app:
         condition: service_healthy
@@ -37,6 +55,8 @@ services:
       REDIS_PORT: ${REDIS_PORT:-6379}
       CRESCER_SEED_ADMIN_EMAIL: ${CRESCER_SEED_ADMIN_EMAIL:-admin@crescer.local}
       CRESCER_SEED_ADMIN_PASSWORD: ${CRESCER_SEED_ADMIN_PASSWORD:-}
+      CRESCER_SEED_GUARDIAN_EMAIL: ${CRESCER_SEED_GUARDIAN_EMAIL:-responsavel@crescer.local}
+      CRESCER_SEED_GUARDIAN_PASSWORD: ${CRESCER_SEED_GUARDIAN_PASSWORD:-}
       AWS_S3_ENDPOINT: ${AWS_S3_ENDPOINT:-http://minio:9000}
       AWS_S3_REGION: ${AWS_S3_REGION:-us-east-1}
       AWS_S3_BUCKET: ${AWS_S3_BUCKET:-crescer}
