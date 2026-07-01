@@ -60,6 +60,23 @@ public class MilestoneService {
     return toResponse(saved);
   }
 
+  /**
+   * Desmarca um marco atingido (reverte o registro). Marcar não é ato assinado e imutável; um
+   * clique errado precisa ser reversível. Escopado pelo paciente (P-06); a ação fica na auditoria.
+   */
+  @Transactional
+  public void unrecord(UUID patientId, String code) {
+    scopedPatient(patientId);
+    AchievedMilestone milestone =
+        achieved
+            .findScoped(patientId, code)
+            .orElseThrow(
+                () ->
+                    new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Este marco não está registrado."));
+    achieved.delete(milestone);
+  }
+
   @Transactional(readOnly = true)
   public List<AchievedMilestoneResponse> listAchieved(UUID patientId) {
     scopedPatient(patientId);
