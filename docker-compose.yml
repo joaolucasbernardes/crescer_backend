@@ -1,7 +1,25 @@
 # Ambiente de desenvolvimento do Crescer (paridade com produção).
-# Sobe API (Spring Boot) + PostgreSQL 16 + Redis + MinIO (S3-compatível).
+# Sobe API (Spring Boot) + PostgreSQL 16 + Redis + MinIO + frontend (Nginx).
 
 services:
+  frontend:
+    build:
+      # Contexto = raiz do monorepo web; o Dockerfile do app do médico vive em apps/medico.
+      context: ../frontend
+      dockerfile: apps/medico/Dockerfile
+      args:
+        # Relativo: o Nginx do próprio frontend faz proxy de /api ao backend (mesma origem).
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-/api/v1}
+    image: crescer-frontend:dev
+    restart: unless-stopped
+    ports:
+      - "${FRONTEND_PORT:-5173}:80"
+    depends_on:
+      app:
+        condition: service_healthy
+    networks:
+      - crescer
+
   app:
     build:
       context: .
