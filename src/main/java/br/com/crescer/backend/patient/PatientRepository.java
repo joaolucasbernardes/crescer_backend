@@ -13,12 +13,28 @@ public interface PatientRepository extends JpaRepository<Patient, UUID> {
   /**
    * Busca por id via JPQL — ao contrário de {@code findById} ({@code EntityManager.find}),
    * consultas JPQL respeitam o filtro de tenant do Hibernate, garantindo o escopo por clínica
-   * (P-06). Buscar o paciente de outra clínica retorna vazio (vira 404, não vazamento).
+   * (P-06). Buscar o paciente de outra clínica retorna vazio (vira 404, não vazamento). Pacientes
+   * arquivados ficam de fora: para a operação do dia a dia, eles não existem.
    */
-  @Query("select p from Patient p where p.id = :id")
+  @Query("select p from Patient p where p.id = :id and p.archivedAt is null")
   Optional<Patient> findScopedById(@Param("id") UUID id);
 
-  /** Listagem paginada; o filtro de tenant limita ao escopo da clínica atual. */
-  @Query("select p from Patient p")
+  /**
+   * Listagem paginada dos pacientes ativos; o filtro de tenant limita ao escopo da clínica atual.
+   */
+  @Query("select p from Patient p where p.archivedAt is null")
   Page<Patient> findAllScoped(Pageable pageable);
+
+  /**
+   * Busca por id incluindo arquivados — usada só pelo fluxo administrativo de arquivar/restaurar,
+   * que precisa enxergar o paciente independentemente do estado. Continua escopada por clínica.
+   */
+  @Query("select p from Patient p where p.id = :id")
+  Optional<Patient> findAnyScopedById(@Param("id") UUID id);
+
+  /**
+   * Listagem paginada dos pacientes arquivados (visão administrativa), do mais recente ao antigo.
+   */
+  @Query("select p from Patient p where p.archivedAt is not null order by p.archivedAt desc")
+  Page<Patient> findAllArchivedScoped(Pageable pageable);
 }

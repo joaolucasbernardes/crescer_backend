@@ -1,6 +1,7 @@
 package br.com.crescer.backend.patient;
 
 import br.com.crescer.backend.common.web.PagedResponse;
+import br.com.crescer.backend.patient.dto.ArchivePatientRequest;
 import br.com.crescer.backend.patient.dto.CreatePatientRequest;
 import br.com.crescer.backend.patient.dto.PatientResponse;
 import br.com.crescer.backend.patient.dto.UpdatePatientRequest;
@@ -10,7 +11,6 @@ import java.util.UUID;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -56,9 +56,28 @@ public class PatientController {
     return service.update(id, request);
   }
 
-  @DeleteMapping("/{id}")
-  public ResponseEntity<Void> delete(@PathVariable UUID id) {
-    service.delete(id);
-    return ResponseEntity.noContent().build();
+  /** Pacientes arquivados — visão administrativa (ADMIN). */
+  @GetMapping("/archived")
+  @PreAuthorize("hasRole('ADMIN')")
+  public PagedResponse<PatientResponse> listArchived(Pageable pageable) {
+    return service.listArchived(pageable);
+  }
+
+  /**
+   * Arquiva o paciente (poder do ADMIN). Não é exclusão física: o prontuário é preservado por
+   * obrigação legal de guarda; o paciente apenas sai da operação e pode ser restaurado.
+   */
+  @PostMapping("/{id}/archive")
+  @PreAuthorize("hasRole('ADMIN')")
+  public PatientResponse archive(
+      @PathVariable UUID id, @Valid @RequestBody(required = false) ArchivePatientRequest request) {
+    return service.archive(id, request == null ? null : request.reason());
+  }
+
+  /** Restaura um paciente arquivado (ADMIN). */
+  @PostMapping("/{id}/restore")
+  @PreAuthorize("hasRole('ADMIN')")
+  public PatientResponse restore(@PathVariable UUID id) {
+    return service.restore(id);
   }
 }

@@ -11,5 +11,8 @@ public record PatientResponse(
     String fullName,
     LocalDate birthDate,
     BiologicalSex sex,
+    boolean archived,
+    Instant archivedAt,
+    String archivedReason,
     Instant createdAt,
     Instant updatedAt) {}
