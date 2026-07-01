@@ -23,4 +23,14 @@ public interface GuardianPatientLinkRepository extends JpaRepository<GuardianPat
       @Param("patientId") UUID patientId, @Param("guardianId") UUID guardianId);
 
   boolean existsByPatientIdAndGuardianId(UUID patientId, UUID guardianId);
+
+  /**
+   * Vínculos de um responsável, com a criança já carregada (evita N+1) — base da lista de filhos no
+   * app da família. No fluxo do responsável o filtro de tenant não está ativo; o escopo aqui é o
+   * próprio {@code guardianId}, que é a chave da autorização por vínculo (P-06).
+   */
+  @Query(
+      "select l from GuardianPatientLink l join fetch l.patient"
+          + " where l.guardian.id = :guardianId order by l.patient.fullName")
+  List<GuardianPatientLink> findByGuardian(@Param("guardianId") UUID guardianId);
 }
