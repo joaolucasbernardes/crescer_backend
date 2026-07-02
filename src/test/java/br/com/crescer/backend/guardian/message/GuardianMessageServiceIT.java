@@ -20,6 +20,7 @@ import br.com.crescer.backend.message.dto.MessageResponse;
 import br.com.crescer.backend.patient.BiologicalSex;
 import br.com.crescer.backend.patient.Patient;
 import br.com.crescer.backend.patient.PatientRepository;
+import br.com.crescer.backend.storage.ObjectStorage;
 import br.com.crescer.backend.user.Role;
 import br.com.crescer.backend.user.User;
 import java.time.Instant;
@@ -65,7 +66,21 @@ class GuardianMessageServiceIT {
   @BeforeEach
   void seed() {
     GuardianAccessGuard guard = new GuardianAccessGuard(accounts, links);
-    service = new GuardianMessageService(messages, patients, guardians, guard);
+    // O storage não é exercitado aqui (o acesso é negado antes de tocar no binário).
+    ObjectStorage storage =
+        new ObjectStorage() {
+          @Override
+          public void put(String key, byte[] content, String contentType) {}
+
+          @Override
+          public ObjectStorage.StoredObject get(String key) {
+            throw new UnsupportedOperationException();
+          }
+
+          @Override
+          public void delete(String key) {}
+        };
+    service = new GuardianMessageService(messages, patients, guardians, guard, storage);
 
     Clinic clinicA = em.persist(new Clinic("Clínica A"));
     Clinic clinicB = em.persist(new Clinic("Clínica B"));
@@ -150,5 +165,13 @@ class GuardianMessageServiceIT {
         .isInstanceOf(ResponseStatusException.class)
         .extracting(e -> ((ResponseStatusException) e).getStatusCode())
         .isEqualTo(HttpStatus.FORBIDDEN);
+  }
+
+  @Test
+  void deniesImageOfAnotherGuardianChildWith404() {
+    assertThatThrownBy(() -> service.image(accountA, childB, UUID.randomUUID()))
+        .isInstanceOf(ResponseStatusException.class)
+        .extracting(e -> ((ResponseStatusException) e).getStatusCode())
+        .isEqualTo(HttpStatus.NOT_FOUND);
   }
 }

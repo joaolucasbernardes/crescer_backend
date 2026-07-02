@@ -21,6 +21,9 @@ public final class MessageMapper {
         message.getSenderKind(),
         authorId,
         authorName,
+        message.hasImage(),
+        message.getImageContentType(),
+        message.getImageSizeBytes(),
         message.getCreatedAt(),
         message.getReadByClinicAt(),
         message.getReadByGuardianAt());

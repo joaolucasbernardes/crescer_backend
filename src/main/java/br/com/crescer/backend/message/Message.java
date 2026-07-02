@@ -43,8 +43,19 @@ public class Message extends TenantScopedEntity {
   @JoinColumn(name = "guardian_author_id", updatable = false)
   private Guardian guardianAuthor;
 
-  @Column(nullable = false, columnDefinition = "text")
+  // Texto da mensagem. Opcional: nulo quando a mensagem é só uma imagem (com ou sem legenda).
+  @Column(columnDefinition = "text")
   private String content;
+
+  // Imagem anexa (opcional). O binário vive no storage; aqui ficam só a chave e os metadados.
+  @Column(name = "image_storage_key", length = 255, updatable = false)
+  private String imageStorageKey;
+
+  @Column(name = "image_content_type", length = 64, updatable = false)
+  private String imageContentType;
+
+  @Column(name = "image_size_bytes", updatable = false)
+  private Long imageSizeBytes;
 
   @Column(name = "read_by_clinic_at")
   private Instant readByClinicAt;
@@ -63,6 +74,25 @@ public class Message extends TenantScopedEntity {
     this.author = author;
     this.senderKind = SenderKind.CLINIC;
     this.content = content;
+  }
+
+  /** Mensagem da equipe com imagem anexa (legenda opcional em {@code content}). */
+  public Message(
+      Clinic clinic,
+      Patient patient,
+      User author,
+      String content,
+      String imageStorageKey,
+      String imageContentType,
+      long imageSizeBytes) {
+    super(clinic);
+    this.patient = patient;
+    this.author = author;
+    this.senderKind = SenderKind.CLINIC;
+    this.content = content;
+    this.imageStorageKey = imageStorageKey;
+    this.imageContentType = imageContentType;
+    this.imageSizeBytes = imageSizeBytes;
   }
 
   /** Mensagem escrita pelo responsável no app da família; herda a clínica da própria criança. */
@@ -92,6 +122,23 @@ public class Message extends TenantScopedEntity {
 
   public String getContent() {
     return content;
+  }
+
+  public String getImageStorageKey() {
+    return imageStorageKey;
+  }
+
+  public String getImageContentType() {
+    return imageContentType;
+  }
+
+  public Long getImageSizeBytes() {
+    return imageSizeBytes;
+  }
+
+  /** Se a mensagem carrega uma imagem (o front decide entre mostrar texto e/ou miniatura). */
+  public boolean hasImage() {
+    return imageStorageKey != null;
   }
 
   public Instant getReadByClinicAt() {

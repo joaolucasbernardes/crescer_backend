@@ -4,11 +4,14 @@ import br.com.crescer.backend.message.dto.CreateMessageRequest;
 import br.com.crescer.backend.message.dto.MessageResponse;
 import br.com.crescer.backend.message.dto.UnreadCountResponse;
 import br.com.crescer.backend.security.CurrentActor;
+import br.com.crescer.backend.storage.ObjectStorage.StoredObject;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.core.io.InputStreamResource;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -52,6 +55,17 @@ public class GuardianMessageController {
   @GetMapping("/unread-count")
   public UnreadCountResponse unreadCount(@PathVariable UUID patientId) {
     return new UnreadCountResponse(service.unreadCount(currentAccountId(), patientId));
+  }
+
+  /** Imagem anexa de uma mensagem, servida pelo content-type real (PNG/JPEG). */
+  @GetMapping("/{messageId}/image")
+  public ResponseEntity<InputStreamResource> image(
+      @PathVariable UUID patientId, @PathVariable UUID messageId) {
+    StoredObject object = service.image(currentAccountId(), patientId, messageId);
+    return ResponseEntity.ok()
+        .contentType(MediaType.parseMediaType(object.contentType()))
+        .contentLength(object.size())
+        .body(new InputStreamResource(object.content()));
   }
 
   private static UUID currentAccountId() {

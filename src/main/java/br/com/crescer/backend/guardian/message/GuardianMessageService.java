@@ -9,6 +9,7 @@ import br.com.crescer.backend.message.MessageRepository;
 import br.com.crescer.backend.message.dto.MessageResponse;
 import br.com.crescer.backend.patient.Patient;
 import br.com.crescer.backend.patient.PatientRepository;
+import br.com.crescer.backend.storage.ObjectStorage;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -30,16 +31,19 @@ public class GuardianMessageService {
   private final PatientRepository patients;
   private final GuardianRepository guardians;
   private final GuardianAccessGuard guard;
+  private final ObjectStorage storage;
 
   public GuardianMessageService(
       MessageRepository messages,
       PatientRepository patients,
       GuardianRepository guardians,
-      GuardianAccessGuard guard) {
+      GuardianAccessGuard guard,
+      ObjectStorage storage) {
     this.messages = messages;
     this.patients = patients;
     this.guardians = guardians;
     this.guard = guard;
+    this.storage = storage;
   }
 
   /** Envia uma mensagem do responsável para o prontuário da criança vinculada. */
@@ -65,6 +69,20 @@ public class GuardianMessageService {
   public long unreadCount(UUID accountId, UUID patientId) {
     guard.requireLinkedPatient(accountId, patientId);
     return messages.countUnreadByGuardian(patientId);
+  }
+
+  /** Conteúdo da imagem de uma mensagem da criança vinculada, para o app exibir no chat. */
+  @Transactional(readOnly = true)
+  public ObjectStorage.StoredObject image(UUID accountId, UUID patientId, UUID messageId) {
+    guard.requireLinkedPatient(accountId, patientId);
+    Message message =
+        messages
+            .findScopedByPatient(messageId, patientId)
+            .orElseThrow(GuardianMessageService::notFound);
+    if (!message.hasImage()) {
+      throw notFound();
+    }
+    return storage.get(message.getImageStorageKey());
   }
 
   private static ResponseStatusException notFound() {

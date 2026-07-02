@@ -3,6 +3,7 @@ package br.com.crescer.backend.message;
 import br.com.crescer.backend.notification.dto.UnreadMessageNotification;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -23,6 +24,13 @@ public interface MessageRepository extends JpaRepository<Message, UUID> {
           + " left join fetch m.guardianAuthor"
           + " where m.patient.id = :patientId order by m.createdAt")
   List<Message> findThreadByPatient(@Param("patientId") UUID patientId);
+
+  /**
+   * Mensagem específica de um paciente, para servir a imagem anexa. Escopado por clínica no fluxo
+   * do médico; no do responsável o escopo é o vínculo, já validado antes desta consulta.
+   */
+  @Query("select m from Message m where m.id = :id and m.patient.id = :patientId")
+  Optional<Message> findScopedByPatient(@Param("id") UUID id, @Param("patientId") UUID patientId);
 
   /**
    * Marca como lidas pela equipe as mensagens do responsável ainda não lidas (recibo de leitura).
