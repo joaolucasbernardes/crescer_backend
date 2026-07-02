@@ -88,9 +88,18 @@ services:
   # celular via LAN, precisa de TLS + TURN (ver README). A chave é injetada por env (segredo fora do
   # repositório, P-04) e deve casar com CRESCER_TELEMEDICINE_API_KEY/SECRET do app.
   livekit:
-    image: livekit/livekit-server:v1.8
+    image: livekit/livekit-server:v1.9
     restart: unless-stopped
-    command: ["--config", "/etc/livekit.yaml"]
+    # --node-ip: IP que o LiveKit anuncia nos candidatos ICE. Precisa ser alcançável pelo NAVEGADOR
+    # (não o IP interno do container): localhost para teste na própria máquina; IP da LAN + TLS para
+    # testar no celular.
+    command:
+      [
+        "--config",
+        "/etc/livekit.yaml",
+        "--node-ip",
+        "${CRESCER_TELEMEDICINE_NODE_IP:-127.0.0.1}",
+      ]
     environment:
       LIVEKIT_KEYS: "${CRESCER_TELEMEDICINE_API_KEY:-devkey}: ${CRESCER_TELEMEDICINE_API_SECRET:-crescer_dev_livekit_secret_0123456789}"
     volumes:

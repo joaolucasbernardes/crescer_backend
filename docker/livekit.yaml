@@ -8,5 +8,8 @@ rtc:
   port_range_end: 7882
   # Em dev (mesma máquina/LAN) os candidatos de host bastam; sem IP externo/TURN.
   use_external_ip: false
+  # O IP anunciado nos candidatos ICE vem de --node-ip no docker-compose: sem ele, o LiveKit
+  # anuncia o IP interno do container (172.x), que o navegador no host não alcança — a sinalização
+  # conecta mas a mídia estoura em "negotiation timed out".
 logging:
   level: info
