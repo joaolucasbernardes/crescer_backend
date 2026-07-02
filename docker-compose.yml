@@ -58,6 +58,11 @@ services:
       CRESCER_SEED_ADMIN_PASSWORD: ${CRESCER_SEED_ADMIN_PASSWORD:-}
       CRESCER_SEED_GUARDIAN_EMAIL: ${CRESCER_SEED_GUARDIAN_EMAIL:-responsavel@crescer.local}
       CRESCER_SEED_GUARDIAN_PASSWORD: ${CRESCER_SEED_GUARDIAN_PASSWORD:-}
+      # Teleconsulta: URL que o NAVEGADOR usa para o LiveKit (ajuste para o IP da LAN ao testar no
+      # celular). A chave/segredo são compartilhados com o serviço livekit (assinatura do token).
+      CRESCER_TELEMEDICINE_URL: ${CRESCER_TELEMEDICINE_URL:-ws://localhost:7880}
+      CRESCER_TELEMEDICINE_API_KEY: ${CRESCER_TELEMEDICINE_API_KEY:-devkey}
+      CRESCER_TELEMEDICINE_API_SECRET: ${CRESCER_TELEMEDICINE_API_SECRET:-crescer_dev_livekit_secret_0123456789}
       AWS_S3_ENDPOINT: ${AWS_S3_ENDPOINT:-http://minio:9000}
       AWS_S3_REGION: ${AWS_S3_REGION:-us-east-1}
       AWS_S3_BUCKET: ${AWS_S3_BUCKET:-crescer}
@@ -76,6 +81,24 @@ services:
       timeout: 5s
       retries: 12
       start_period: 60s
+    networks:
+      - crescer
+
+  # Servidor de mídia (WebRTC) da teleconsulta. Dev sem TLS: bom para localhost; para uso real ou
+  # celular via LAN, precisa de TLS + TURN (ver README). A chave é injetada por env (segredo fora do
+  # repositório, P-04) e deve casar com CRESCER_TELEMEDICINE_API_KEY/SECRET do app.
+  livekit:
+    image: livekit/livekit-server:v1.8
+    restart: unless-stopped
+    command: ["--config", "/etc/livekit.yaml"]
+    environment:
+      LIVEKIT_KEYS: "${CRESCER_TELEMEDICINE_API_KEY:-devkey}: ${CRESCER_TELEMEDICINE_API_SECRET:-crescer_dev_livekit_secret_0123456789}"
+    volumes:
+      - ./docker/livekit.yaml:/etc/livekit.yaml:ro
+    ports:
+      - "7880:7880" # sinalização (ws/http)
+      - "7881:7881" # RTC/TCP
+      - "7882:7882/udp" # RTC/UDP
     networks:
       - crescer
 

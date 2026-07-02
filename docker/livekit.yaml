@@ -1,0 +1,12 @@
+# Configuração de desenvolvimento do LiveKit (teleconsulta). Sem TLS — adequado a localhost.
+# As chaves NÃO ficam aqui: vêm da variável LIVEKIT_KEYS (segredo fora do repositório, P-04).
+# Para produção/celular via LAN: habilitar TLS e um TURN (turn.enabled) — ver README.
+port: 7880
+rtc:
+  tcp_port: 7881
+  port_range_start: 7882
+  port_range_end: 7882
+  # Em dev (mesma máquina/LAN) os candidatos de host bastam; sem IP externo/TURN.
+  use_external_ip: false
+logging:
+  level: info
