@@ -91,6 +91,15 @@ crescer:
     enabled: ${CRESCER_MEDICATION_SEARCH_ENABLED:true}
     base-url: ${CRESCER_MEDICATION_SEARCH_URL:https://clinicaltables.nlm.nih.gov}
     max-results: 8
+  # Teleconsulta (LiveKit auto-hospedado). A chave/segredo da API vêm do ambiente (P-04). A janela
+  # limita quando médico e responsável podem entrar na sala em torno do horário marcado.
+  telemedicine:
+    server-url: ${CRESCER_TELEMEDICINE_URL:ws://localhost:7880}
+    api-key: ${CRESCER_TELEMEDICINE_API_KEY:}
+    api-secret: ${CRESCER_TELEMEDICINE_API_SECRET:}
+    token-ttl: PT30M
+    join-before: PT15M
+    join-after: PT90M
   # Seed de desenvolvimento (perfil dev). A senha vem do ambiente; nunca versionar segredo.
   seed:
     admin-email: ${CRESCER_SEED_ADMIN_EMAIL:admin@crescer.local}
