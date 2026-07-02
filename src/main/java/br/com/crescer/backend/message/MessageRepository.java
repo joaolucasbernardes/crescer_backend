@@ -1,8 +1,10 @@
 package br.com.crescer.backend.message;
 
+import br.com.crescer.backend.notification.dto.UnreadMessageNotification;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -61,4 +63,19 @@ public interface MessageRepository extends JpaRepository<Message, UUID> {
           + " and m.senderKind = br.com.crescer.backend.message.SenderKind.CLINIC"
           + " and m.readByGuardianAt is null")
   long countUnreadByGuardian(@Param("patientId") UUID patientId);
+
+  /**
+   * Mensagens do responsável ainda não lidas pela equipe, das mais recentes para as mais antigas —
+   * alimenta o dock de notificações do painel. O filtro de tenant limita à clínica atual (P-06); a
+   * projeção já traz o trecho truncado, evitando carregar as entidades (sem N+1).
+   */
+  @Query(
+      "select new br.com.crescer.backend.notification.dto.UnreadMessageNotification("
+          + "m.id, m.patient.id, m.patient.fullName, m.guardianAuthor.fullName,"
+          + " substring(m.content, 1, 80), m.createdAt)"
+          + " from Message m"
+          + " where m.senderKind = br.com.crescer.backend.message.SenderKind.GUARDIAN"
+          + " and m.readByClinicAt is null"
+          + " order by m.createdAt desc")
+  List<UnreadMessageNotification> findUnreadForClinic(Pageable pageable);
 }
