@@ -38,15 +38,23 @@ public class GuardianAccessGuard {
   }
 
   /**
-   * Exige que a criança esteja vinculada ao responsável. Sem vínculo, devolve <b>404</b> (não 403):
-   * não revelar sequer que a criança existe em outro escopo é o que fecha o IDOR (P-06/RN-16).
+   * Exige o vínculo e devolve o id do responsável — a chave para atribuir a autoria de uma escrita
+   * (ex.: mensagem). Sem vínculo, devolve <b>404</b> (não 403): não revelar sequer que a criança
+   * existe em outro escopo é o que fecha o IDOR (P-06/RN-16).
    */
   @Transactional(readOnly = true)
-  public void requireLinkedPatient(UUID accountId, UUID patientId) {
+  public UUID requireLinkedGuardian(UUID accountId, UUID patientId) {
     UUID guardianId = guardianIdFor(accountId);
     if (!links.existsByPatientIdAndGuardianId(patientId, guardianId)) {
       throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Criança não encontrada.");
     }
+    return guardianId;
+  }
+
+  /** Igual a {@link #requireLinkedGuardian}, quando só a checagem de acesso importa (leitura). */
+  @Transactional(readOnly = true)
+  public void requireLinkedPatient(UUID accountId, UUID patientId) {
+    requireLinkedGuardian(accountId, patientId);
   }
 
   /** Vínculos (com a criança carregada) do responsável — base da tela inicial do app. */
