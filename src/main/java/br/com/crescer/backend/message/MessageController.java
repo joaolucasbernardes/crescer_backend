@@ -2,6 +2,7 @@ package br.com.crescer.backend.message;
 
 import br.com.crescer.backend.message.dto.CreateMessageRequest;
 import br.com.crescer.backend.message.dto.MessageResponse;
+import br.com.crescer.backend.message.dto.UnreadCountResponse;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.List;
@@ -47,5 +48,10 @@ public class MessageController {
   @GetMapping
   public List<MessageResponse> list(@PathVariable UUID patientId) {
     return service.list(patientId);
+  }
+
+  @GetMapping("/unread-count")
+  public UnreadCountResponse unreadCount(@PathVariable UUID patientId) {
+    return new UnreadCountResponse(service.unreadCount(patientId));
   }
 }

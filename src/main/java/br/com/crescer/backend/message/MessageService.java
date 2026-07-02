@@ -7,6 +7,7 @@ import br.com.crescer.backend.patient.Patient;
 import br.com.crescer.backend.patient.PatientRepository;
 import br.com.crescer.backend.tenant.TenantContext;
 import br.com.crescer.backend.user.UserRepository;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -40,13 +41,22 @@ public class MessageService {
     Clinic clinic = clinics.getReferenceById(currentClinicId());
     Message message =
         messages.save(new Message(clinic, patient, users.getReferenceById(authorId), content));
-    return toResponse(message);
+    return MessageMapper.toResponse(message);
   }
 
-  @Transactional(readOnly = true)
+  /** Abre a conversa e marca como lidas as mensagens do responsável (recibo de leitura). */
+  @Transactional
   public List<MessageResponse> list(UUID patientId) {
     scopedPatient(patientId);
-    return messages.findByPatient(patientId).stream().map(MessageService::toResponse).toList();
+    messages.markGuardianMessagesReadByClinic(patientId, Instant.now());
+    return messages.findThreadByPatient(patientId).stream().map(MessageMapper::toResponse).toList();
+  }
+
+  /** Quantas mensagens do responsável a equipe ainda não leu, para o badge do prontuário. */
+  @Transactional(readOnly = true)
+  public long unreadCount(UUID patientId) {
+    scopedPatient(patientId);
+    return messages.countUnreadByClinic(patientId);
   }
 
   private Patient scopedPatient(UUID patientId) {
@@ -54,10 +64,6 @@ public class MessageService {
         .findScopedById(patientId)
         .orElseThrow(
             () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Paciente não encontrado."));
-  }
-
-  private static MessageResponse toResponse(Message m) {
-    return new MessageResponse(m.getId(), m.getContent(), m.getAuthor().getId(), m.getCreatedAt());
   }
 
   private static UUID currentClinicId() {
