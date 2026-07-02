@@ -5,11 +5,18 @@ import br.com.crescer.backend.clinic.Clinic;
 import br.com.crescer.backend.clinic.ClinicRepository;
 import br.com.crescer.backend.patient.Patient;
 import br.com.crescer.backend.patient.PatientRepository;
+import br.com.crescer.backend.telemedicine.TelemedicineSession;
+import br.com.crescer.backend.telemedicine.TelemedicineSessionRepository;
+import br.com.crescer.backend.telemedicine.TelemedicineStatus;
 import br.com.crescer.backend.tenant.TenantContext;
+import br.com.crescer.backend.user.User;
+import br.com.crescer.backend.user.UserRepository;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,34 +29,56 @@ public class AppointmentService {
   private final AppointmentRepository appointments;
   private final PatientRepository patients;
   private final ClinicRepository clinics;
+  private final UserRepository users;
+  private final TelemedicineSessionRepository sessions;
 
   public AppointmentService(
-      AppointmentRepository appointments, PatientRepository patients, ClinicRepository clinics) {
+      AppointmentRepository appointments,
+      PatientRepository patients,
+      ClinicRepository clinics,
+      UserRepository users,
+      TelemedicineSessionRepository sessions) {
     this.appointments = appointments;
     this.patients = patients;
     this.clinics = clinics;
+    this.users = users;
+    this.sessions = sessions;
   }
 
   @Transactional
-  public AppointmentResponse schedule(UUID patientId, Instant scheduledAt, String reason) {
+  public AppointmentResponse schedule(
+      UUID patientId,
+      Instant scheduledAt,
+      String reason,
+      AppointmentModality modality,
+      UUID professionalId) {
     Patient patient = scopedPatient(patientId);
-    Clinic clinic = clinics.getReferenceById(currentClinicId());
+    UUID clinicId = currentClinicId();
+    Clinic clinic = clinics.getReferenceById(clinicId);
+    User professional = resolveProfessional(modality, professionalId, clinicId);
+
     Appointment appointment =
-        appointments.save(new Appointment(clinic, patient, scheduledAt, reason));
-    return toResponse(appointment);
+        appointments.save(
+            new Appointment(clinic, patient, scheduledAt, reason, modality, professional));
+
+    TelemedicineStatus telemedicineStatus = null;
+    if (modality == AppointmentModality.TELEMEDICINE) {
+      TelemedicineSession session =
+          sessions.save(new TelemedicineSession(clinic, appointment, newRoomName()));
+      telemedicineStatus = session.getStatus();
+    }
+    return AppointmentMapper.toResponse(appointment, telemedicineStatus);
   }
 
   @Transactional(readOnly = true)
   public List<AppointmentResponse> listByPatient(UUID patientId) {
     scopedPatient(patientId);
-    return appointments.findByPatient(patientId).stream()
-        .map(AppointmentService::toResponse)
-        .toList();
+    return withTelemedicineStatus(appointments.findByPatient(patientId));
   }
 
   @Transactional(readOnly = true)
   public List<AppointmentResponse> agenda(Instant from, Instant to) {
-    return appointments.findAgenda(from, to).stream().map(AppointmentService::toResponse).toList();
+    return withTelemedicineStatus(appointments.findAgenda(from, to));
   }
 
   @Transactional
@@ -59,7 +88,14 @@ public class AppointmentService {
 
   @Transactional
   public AppointmentResponse cancel(UUID patientId, UUID appointmentId) {
-    return transition(patientId, appointmentId, Appointment::cancel);
+    return transition(
+        patientId,
+        appointmentId,
+        appointment -> {
+          appointment.cancel();
+          // Cancelar a consulta fecha a sala de teleconsulta, se houver.
+          sessions.findByAppointmentId(appointment.getId()).ifPresent(TelemedicineSession::cancel);
+        });
   }
 
   @Transactional
@@ -87,7 +123,50 @@ public class AppointmentService {
     } catch (IllegalStateException e) {
       throw new ResponseStatusException(HttpStatus.CONFLICT, e.getMessage(), e);
     }
-    return toResponse(appointment);
+    return AppointmentMapper.toResponse(appointment, statusOf(appointmentId));
+  }
+
+  /** Anexa a situação da sala a cada agendamento numa só consulta (evita N+1). */
+  private List<AppointmentResponse> withTelemedicineStatus(List<Appointment> list) {
+    List<UUID> ids = list.stream().map(Appointment::getId).toList();
+    Map<UUID, TelemedicineStatus> statusByAppointment =
+        sessions.findByAppointmentIds(ids).stream()
+            .collect(
+                Collectors.toMap(s -> s.getAppointment().getId(), TelemedicineSession::getStatus));
+    return list.stream()
+        .map(a -> AppointmentMapper.toResponse(a, statusByAppointment.get(a.getId())))
+        .toList();
+  }
+
+  private TelemedicineStatus statusOf(UUID appointmentId) {
+    return sessions
+        .findByAppointmentId(appointmentId)
+        .map(TelemedicineSession::getStatus)
+        .orElse(null);
+  }
+
+  /** Telemedicina exige um médico responsável (anfitrião da sala); presencial pode não ter. */
+  private User resolveProfessional(
+      AppointmentModality modality, UUID professionalId, UUID clinicId) {
+    if (professionalId == null) {
+      if (modality == AppointmentModality.TELEMEDICINE) {
+        throw new ResponseStatusException(
+            HttpStatus.BAD_REQUEST, "Telemedicina exige um médico responsável.");
+      }
+      return null;
+    }
+    User professional =
+        users
+            .findScopedById(professionalId, clinicId)
+            .orElseThrow(
+                () ->
+                    new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST, "Médico responsável inválido."));
+    if (!professional.hasClinicalRole()) {
+      throw new ResponseStatusException(
+          HttpStatus.BAD_REQUEST, "O responsável pela consulta deve ser um médico.");
+    }
+    return professional;
   }
 
   private Patient scopedPatient(UUID patientId) {
@@ -97,15 +176,8 @@ public class AppointmentService {
             () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Paciente não encontrado."));
   }
 
-  private static AppointmentResponse toResponse(Appointment a) {
-    return new AppointmentResponse(
-        a.getId(),
-        a.getPatient().getId(),
-        a.getPatient().getFullName(),
-        a.getScheduledAt(),
-        a.getReason(),
-        a.getStatus(),
-        a.getCreatedAt());
+  private static String newRoomName() {
+    return "tc-" + UUID.randomUUID().toString().replace("-", "");
   }
 
   private static UUID currentClinicId() {

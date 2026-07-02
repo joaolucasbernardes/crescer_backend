@@ -36,7 +36,12 @@ public class AppointmentController {
   public ResponseEntity<AppointmentResponse> schedule(
       @PathVariable UUID patientId, @Valid @RequestBody ScheduleAppointmentRequest request) {
     AppointmentResponse created =
-        service.schedule(patientId, request.scheduledAt(), request.reason());
+        service.schedule(
+            patientId,
+            request.scheduledAt(),
+            request.reason(),
+            request.modality(),
+            request.professionalId());
     return ResponseEntity.created(
             URI.create("/api/v1/patients/" + patientId + "/appointments/" + created.id()))
         .body(created);

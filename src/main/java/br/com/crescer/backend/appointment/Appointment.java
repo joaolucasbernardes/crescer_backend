@@ -3,6 +3,7 @@ package br.com.crescer.backend.appointment;
 import br.com.crescer.backend.clinic.Clinic;
 import br.com.crescer.backend.patient.Patient;
 import br.com.crescer.backend.tenant.TenantScopedEntity;
+import br.com.crescer.backend.user.User;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -32,16 +33,39 @@ public class Appointment extends TenantScopedEntity {
   @Column(nullable = false, length = 20)
   private AppointmentStatus status;
 
+  @Enumerated(EnumType.STRING)
+  @Column(nullable = false, length = 16)
+  private AppointmentModality modality;
+
+  // Médico responsável pela consulta. Nulo em presencial; obrigatório na telemedicina (anfitrião
+  // que inicia a sala). Validado no serviço.
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "professional_id")
+  private User professional;
+
   protected Appointment() {
     // exigido pelo JPA
   }
 
+  /** Consulta presencial sem profissional atribuído (retrocompatível). */
   public Appointment(Clinic clinic, Patient patient, Instant scheduledAt, String reason) {
+    this(clinic, patient, scheduledAt, reason, AppointmentModality.IN_PERSON, null);
+  }
+
+  public Appointment(
+      Clinic clinic,
+      Patient patient,
+      Instant scheduledAt,
+      String reason,
+      AppointmentModality modality,
+      User professional) {
     super(clinic);
     this.patient = patient;
     this.scheduledAt = scheduledAt;
     this.reason = reason;
     this.status = AppointmentStatus.SCHEDULED;
+    this.modality = modality;
+    this.professional = professional;
   }
 
   /** Confirma o agendamento (ex.: confirmação do responsável). */
@@ -88,5 +112,13 @@ public class Appointment extends TenantScopedEntity {
 
   public AppointmentStatus getStatus() {
     return status;
+  }
+
+  public AppointmentModality getModality() {
+    return modality;
+  }
+
+  public User getProfessional() {
+    return professional;
   }
 }
