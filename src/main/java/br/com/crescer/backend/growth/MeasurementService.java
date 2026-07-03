@@ -7,6 +7,7 @@ import br.com.crescer.backend.growth.dto.GrowthCurveResponse;
 import br.com.crescer.backend.growth.dto.GrowthCurveResponse.CurvePoint;
 import br.com.crescer.backend.growth.dto.GrowthCurveResponse.PercentileLine;
 import br.com.crescer.backend.growth.dto.MeasurementResponse;
+import br.com.crescer.backend.growth.lms.GrowthClassification;
 import br.com.crescer.backend.growth.lms.GrowthResult;
 import br.com.crescer.backend.growth.lms.LmsCalculator;
 import br.com.crescer.backend.growth.lms.LmsParameters;
@@ -18,9 +19,13 @@ import br.com.crescer.backend.patient.PatientRepository;
 import br.com.crescer.backend.tenant.TenantContext;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -57,6 +62,11 @@ public class MeasurementService {
 
   @Transactional
   public MeasurementResponse create(UUID patientId, CreateMeasurementRequest request) {
+    if (request.type() == MeasurementType.BMI) {
+      throw new ResponseStatusException(
+          HttpStatus.BAD_REQUEST,
+          "O IMC é calculado automaticamente a partir do peso e da estatura.");
+    }
     Patient patient = scopedPatient(patientId);
     int ageDays = ageInDays(patient, request);
     Clinic clinic = clinics.getReferenceById(currentClinicId());
@@ -102,8 +112,66 @@ public class MeasurementService {
 
   @Transactional(readOnly = true)
   public List<MeasurementResponse> series(UUID patientId, MeasurementType type) {
-    scopedPatient(patientId);
+    Patient patient = scopedPatient(patientId);
+    if (type == MeasurementType.BMI) {
+      return bmiSeries(patientId, patient);
+    }
     return measurements.findSeries(patientId, type).stream().map(this::toResponse).toList();
+  }
+
+  /**
+   * Série de IMC derivada: pareia peso e estatura da mesma data e calcula IMC = peso ÷ altura²
+   * (altura em metros). Nunca é digitado nem persistido — só existe onde há os dois lados. Cada
+   * ponto é plotado na curva OMS de IMC-para-idade, reusando a mesma maquinaria LMS (RN-05/06/07).
+   */
+  private List<MeasurementResponse> bmiSeries(UUID patientId, Patient patient) {
+    Map<LocalDate, Measurement> heights = new HashMap<>();
+    for (Measurement h : measurements.findSeries(patientId, MeasurementType.HEIGHT)) {
+      heights.put(h.getMeasuredOn(), h);
+    }
+    List<MeasurementResponse> series = new ArrayList<>();
+    for (Measurement w : measurements.findSeries(patientId, MeasurementType.WEIGHT)) {
+      Measurement h = heights.get(w.getMeasuredOn());
+      if (h == null) {
+        continue;
+      }
+      double heightMeters = h.getValue().doubleValue() / 100.0;
+      if (heightMeters <= 0) {
+        continue;
+      }
+      double bmi = w.getValue().doubleValue() / (heightMeters * heightMeters);
+      BigDecimal value = BigDecimal.valueOf(bmi).setScale(2, RoundingMode.HALF_UP);
+      series.add(bmiPoint(patient, w, value, bmi));
+    }
+    series.sort(Comparator.comparing(MeasurementResponse::measuredOn));
+    return series;
+  }
+
+  /** Monta o ponto de IMC herdando data/idade/origem do peso e plotando na curva de IMC. */
+  private MeasurementResponse bmiPoint(
+      Patient patient, Measurement weight, BigDecimal value, double bmi) {
+    Double zScore = null;
+    Double percentile = null;
+    GrowthClassification classification = null;
+    Optional<LmsParameters> lms =
+        reference.lmsFor(MeasurementType.BMI.indicator(), patient.getSex(), weight.getAgeDays());
+    if (lms.isPresent()) {
+      GrowthResult result = calculator.evaluate(bmi, lms.get());
+      zScore = result.zScore();
+      percentile = result.percentile();
+      classification = result.classification();
+    }
+    return new MeasurementResponse(
+        weight.getId(),
+        MeasurementType.BMI,
+        value,
+        weight.getMeasuredOn(),
+        weight.getAgeDays(),
+        zScore,
+        percentile,
+        classification,
+        weight.getOrigin(),
+        weight.getCreatedAt());
   }
 
   @Transactional(readOnly = true)

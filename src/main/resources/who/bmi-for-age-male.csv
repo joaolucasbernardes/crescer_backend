@@ -1,0 +1,13 @@
+# OMS - IMC para idade, meninos (método LMS).
+# AMOSTRA DE DESENVOLVIMENTO: valores aproximados e em baixa resolução (apenas alguns pontos,
+# interpolados). Substitua pelas tabelas oficiais completas da OMS (Child Growth Standards) e
+# confira antes de qualquer uso com paciente real (claude.md §8).
+# Colunas: age_days,L,M,S
+age_days,L,M,S
+0,-0.3053,13.4069,0.09590
+183,0.0480,17.2653,0.08260
+365,-0.1600,17.0000,0.08170
+730,-0.3020,16.1600,0.08500
+1096,-0.3776,15.7600,0.08760
+1461,-0.4147,15.5300,0.09020
+1826,-0.4340,15.4200,0.09270

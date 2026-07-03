@@ -4,7 +4,8 @@ package br.com.crescer.backend.growth.lms;
 public enum GrowthIndicator {
   WEIGHT_FOR_AGE("weight-for-age"),
   HEIGHT_FOR_AGE("height-for-age"),
-  HEAD_CIRCUMFERENCE_FOR_AGE("head-circumference-for-age");
+  HEAD_CIRCUMFERENCE_FOR_AGE("head-circumference-for-age"),
+  BMI_FOR_AGE("bmi-for-age");
 
   private final String slug;
 
