@@ -62,11 +62,7 @@ public class MeasurementService {
 
   @Transactional
   public MeasurementResponse create(UUID patientId, CreateMeasurementRequest request) {
-    if (request.type() == MeasurementType.BMI) {
-      throw new ResponseStatusException(
-          HttpStatus.BAD_REQUEST,
-          "O IMC é calculado automaticamente a partir do peso e da estatura.");
-    }
+    validateInput(request.type(), request.value());
     Patient patient = scopedPatient(patientId);
     int ageDays = ageInDays(patient, request);
     Clinic clinic = clinics.getReferenceById(currentClinicId());
@@ -95,6 +91,7 @@ public class MeasurementService {
   @Transactional
   public MeasurementResponse update(
       UUID patientId, UUID measurementId, CreateMeasurementRequest request) {
+    validateInput(request.type(), request.value());
     Patient patient = scopedPatient(patientId);
     Measurement measurement = scopedMeasurement(patientId, measurementId);
     int ageDays = ageInDays(patient, request);
@@ -234,6 +231,33 @@ public class MeasurementService {
     }
     GrowthResult result = calculator.evaluate(measurement.getValue().doubleValue(), lms.get());
     measurement.applyGrowth(result.zScore(), result.percentile(), result.classification());
+  }
+
+  /**
+   * Barra o que não pode ser lançado à mão: o IMC (derivado) e valores fisicamente impossíveis
+   * (ex.: estatura de 0,32 cm por erro de unidade). As faixas são generosas de propósito — só pegam
+   * o absurdo, que além de sujar a curva explodiria o IMC (A06/insecure design).
+   */
+  private static void validateInput(MeasurementType type, BigDecimal value) {
+    if (type == MeasurementType.BMI) {
+      throw new ResponseStatusException(
+          HttpStatus.BAD_REQUEST,
+          "O IMC é calculado automaticamente a partir do peso e da estatura.");
+    }
+    double v = value.doubleValue();
+    boolean plausible =
+        switch (type) {
+          case WEIGHT -> v >= 0.2 && v <= 300; // kg
+          case HEIGHT -> v >= 15 && v <= 230; // cm
+          case HEAD_CIRCUMFERENCE -> v >= 15 && v <= 70; // cm
+          case BMI -> false; // já barrado acima
+        };
+    if (!plausible) {
+      throw new ResponseStatusException(
+          HttpStatus.BAD_REQUEST,
+          "Valor fora da faixa plausível. Confira a unidade: peso em kg, estatura e perímetro"
+              + " cefálico em cm.");
+    }
   }
 
   private int ageInDays(Patient patient, CreateMeasurementRequest request) {
