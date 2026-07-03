@@ -129,6 +129,19 @@ class MeasurementServiceTest {
   }
 
   @Test
+  void createRejectsImplausibleHeight() {
+    // 0,32 cm é erro de unidade (0,32 m): fora da faixa, deve ser recusado antes de virar medida.
+    CreateMeasurementRequest tinyHeight =
+        new CreateMeasurementRequest(
+            MeasurementType.HEIGHT, new BigDecimal("0.32"), LocalDate.of(2023, 1, 1), null);
+
+    assertThatThrownBy(() -> service.create(PATIENT, tinyHeight))
+        .isInstanceOfSatisfying(
+            ResponseStatusException.class,
+            ex -> assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
+  }
+
+  @Test
   void bmiSeriesPairsWeightAndHeightOfSameDate() {
     when(patients.findScopedById(PATIENT)).thenReturn(Optional.of(patient()));
     when(measurements.findSeries(PATIENT, MeasurementType.HEIGHT))
