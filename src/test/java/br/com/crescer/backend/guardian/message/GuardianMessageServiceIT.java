@@ -21,6 +21,7 @@ import br.com.crescer.backend.patient.BiologicalSex;
 import br.com.crescer.backend.patient.Patient;
 import br.com.crescer.backend.patient.PatientRepository;
 import br.com.crescer.backend.storage.ObjectStorage;
+import br.com.crescer.backend.telemedicine.TelemedicineSessionRepository;
 import br.com.crescer.backend.user.Role;
 import br.com.crescer.backend.user.User;
 import java.time.Instant;
@@ -55,6 +56,7 @@ class GuardianMessageServiceIT {
   @Autowired private GuardianRepository guardians;
   @Autowired private GuardianAccountRepository accounts;
   @Autowired private GuardianPatientLinkRepository links;
+  @Autowired private TelemedicineSessionRepository sessions;
 
   private GuardianMessageService service;
 
@@ -80,7 +82,7 @@ class GuardianMessageServiceIT {
           @Override
           public void delete(String key) {}
         };
-    service = new GuardianMessageService(messages, patients, guardians, guard, storage);
+    service = new GuardianMessageService(messages, patients, guardians, guard, storage, sessions);
 
     Clinic clinicA = em.persist(new Clinic("Clínica A"));
     Clinic clinicB = em.persist(new Clinic("Clínica B"));

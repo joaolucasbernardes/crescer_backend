@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -16,6 +17,8 @@ import br.com.crescer.backend.patient.BiologicalSex;
 import br.com.crescer.backend.patient.Patient;
 import br.com.crescer.backend.patient.PatientRepository;
 import br.com.crescer.backend.storage.ObjectStorage;
+import br.com.crescer.backend.telemedicine.TelemedicineSession;
+import br.com.crescer.backend.telemedicine.TelemedicineSessionRepository;
 import br.com.crescer.backend.tenant.TenantContext;
 import br.com.crescer.backend.user.Role;
 import br.com.crescer.backend.user.User;
@@ -27,6 +30,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -47,6 +51,7 @@ class MessageServiceTest {
   @Mock private ClinicRepository clinics;
   @Mock private UserRepository users;
   @Mock private ObjectStorage storage;
+  @Mock private TelemedicineSessionRepository sessions;
   @InjectMocks private MessageService service;
 
   private static final UUID PATIENT = UUID.randomUUID();
@@ -119,6 +124,53 @@ class MessageServiceTest {
     assertThat(response.imageSizeBytes()).isEqualTo((long) PNG_MAGIC.length);
     assertThat(response.content()).isEqualTo("olha a lesão");
     verify(storage).put(anyString(), eq(PNG_MAGIC), eq("image/png"));
+  }
+
+  @Test
+  void tagsMessageWithLiveTelemedicineSession() {
+    givenPatientExists();
+    TenantContext.setClinicId(UUID.randomUUID());
+    when(clinics.getReferenceById(any())).thenReturn(new Clinic("Clínica"));
+    when(users.getReferenceById(any()))
+        .thenReturn(
+            new User(
+                new Clinic("Clínica"),
+                "Dra. Marta",
+                "marta@clinica.com",
+                "hash",
+                Set.of(Role.MEDICO)));
+    TelemedicineSession live = mock(TelemedicineSession.class);
+    when(sessions.findLiveByPatient(PATIENT)).thenReturn(Optional.of(live));
+    when(messages.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+    service.post(PATIENT, "estou vendo aqui", AUTHOR);
+
+    ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
+    verify(messages).save(captor.capture());
+    assertThat(captor.getValue().getTelemedicineSession()).isSameAs(live);
+  }
+
+  @Test
+  void doesNotTagMessageWithoutLiveSession() {
+    givenPatientExists();
+    TenantContext.setClinicId(UUID.randomUUID());
+    when(clinics.getReferenceById(any())).thenReturn(new Clinic("Clínica"));
+    when(users.getReferenceById(any()))
+        .thenReturn(
+            new User(
+                new Clinic("Clínica"),
+                "Dra. Marta",
+                "marta@clinica.com",
+                "hash",
+                Set.of(Role.MEDICO)));
+    when(sessions.findLiveByPatient(PATIENT)).thenReturn(Optional.empty());
+    when(messages.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+    service.post(PATIENT, "mensagem fora da chamada", AUTHOR);
+
+    ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
+    verify(messages).save(captor.capture());
+    assertThat(captor.getValue().getTelemedicineSession()).isNull();
   }
 
   private static void assertStatus(Runnable action, HttpStatus expected) {
