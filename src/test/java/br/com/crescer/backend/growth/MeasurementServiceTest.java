@@ -18,6 +18,7 @@ import br.com.crescer.backend.patient.Patient;
 import br.com.crescer.backend.patient.PatientRepository;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -55,6 +56,17 @@ class MeasurementServiceTest {
         new Clinic("Clínica"),
         patient(),
         MeasurementType.WEIGHT,
+        new BigDecimal(value),
+        LocalDate.of(2023, 1, 1),
+        365,
+        MeasurementOrigin.CLINIC);
+  }
+
+  private Measurement heightOf(String value) {
+    return new Measurement(
+        new Clinic("Clínica"),
+        patient(),
+        MeasurementType.HEIGHT,
         new BigDecimal(value),
         LocalDate.of(2023, 1, 1),
         365,
@@ -102,5 +114,49 @@ class MeasurementServiceTest {
         .isInstanceOfSatisfying(
             ResponseStatusException.class,
             ex -> assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND));
+  }
+
+  @Test
+  void createRejectsBmiBecauseItIsDerived() {
+    CreateMeasurementRequest bmi =
+        new CreateMeasurementRequest(
+            MeasurementType.BMI, new BigDecimal("16"), LocalDate.of(2023, 1, 1), null);
+
+    assertThatThrownBy(() -> service.create(PATIENT, bmi))
+        .isInstanceOfSatisfying(
+            ResponseStatusException.class,
+            ex -> assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
+  }
+
+  @Test
+  void bmiSeriesPairsWeightAndHeightOfSameDate() {
+    when(patients.findScopedById(PATIENT)).thenReturn(Optional.of(patient()));
+    when(measurements.findSeries(PATIENT, MeasurementType.HEIGHT))
+        .thenReturn(List.of(heightOf("100")));
+    when(measurements.findSeries(PATIENT, MeasurementType.WEIGHT))
+        .thenReturn(List.of(weightOf("16")));
+    when(reference.lmsFor(any(), any(), anyInt())).thenReturn(Optional.empty());
+
+    var series = service.series(PATIENT, MeasurementType.BMI);
+
+    // IMC = 16 kg / (1,00 m)² = 16,00.
+    assertThat(series)
+        .singleElement()
+        .satisfies(
+            p -> {
+              assertThat(p.type()).isEqualTo(MeasurementType.BMI);
+              assertThat(p.value()).isEqualByComparingTo("16.00");
+              assertThat(p.measuredOn()).isEqualTo(LocalDate.of(2023, 1, 1));
+            });
+  }
+
+  @Test
+  void bmiSeriesSkipsWeightWithoutMatchingHeight() {
+    when(patients.findScopedById(PATIENT)).thenReturn(Optional.of(patient()));
+    when(measurements.findSeries(PATIENT, MeasurementType.HEIGHT)).thenReturn(List.of());
+    when(measurements.findSeries(PATIENT, MeasurementType.WEIGHT))
+        .thenReturn(List.of(weightOf("16")));
+
+    assertThat(service.series(PATIENT, MeasurementType.BMI)).isEmpty();
   }
 }
