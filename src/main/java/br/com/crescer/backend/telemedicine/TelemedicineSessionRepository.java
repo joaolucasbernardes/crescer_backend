@@ -21,4 +21,14 @@ public interface TelemedicineSessionRepository extends JpaRepository<Telemedicin
   @Query("select s from TelemedicineSession s where s.appointment.id in :appointmentIds")
   List<TelemedicineSession> findByAppointmentIds(
       @Param("appointmentIds") Collection<UUID> appointmentIds);
+
+  /**
+   * Sessão ao vivo de um paciente, se houver — para carimbar as mensagens trocadas durante a
+   * teleconsulta. Na prática há no máximo uma por paciente ao mesmo tempo.
+   */
+  @Query(
+      "select s from TelemedicineSession s"
+          + " where s.appointment.patient.id = :patientId"
+          + " and s.status = br.com.crescer.backend.telemedicine.TelemedicineStatus.LIVE")
+  Optional<TelemedicineSession> findLiveByPatient(@Param("patientId") UUID patientId);
 }

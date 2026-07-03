@@ -6,6 +6,7 @@ import br.com.crescer.backend.message.dto.MessageResponse;
 import br.com.crescer.backend.patient.Patient;
 import br.com.crescer.backend.patient.PatientRepository;
 import br.com.crescer.backend.storage.ObjectStorage;
+import br.com.crescer.backend.telemedicine.TelemedicineSessionRepository;
 import br.com.crescer.backend.tenant.TenantContext;
 import br.com.crescer.backend.user.UserRepository;
 import java.io.IOException;
@@ -35,27 +36,35 @@ public class MessageService {
   private final ClinicRepository clinics;
   private final UserRepository users;
   private final ObjectStorage storage;
+  private final TelemedicineSessionRepository sessions;
 
   public MessageService(
       MessageRepository messages,
       PatientRepository patients,
       ClinicRepository clinics,
       UserRepository users,
-      ObjectStorage storage) {
+      ObjectStorage storage,
+      TelemedicineSessionRepository sessions) {
     this.messages = messages;
     this.patients = patients;
     this.clinics = clinics;
     this.users = users;
     this.storage = storage;
+    this.sessions = sessions;
   }
 
   @Transactional
   public MessageResponse post(UUID patientId, String content, UUID authorId) {
     Patient patient = scopedPatient(patientId);
     Clinic clinic = clinics.getReferenceById(currentClinicId());
-    Message message =
-        messages.save(new Message(clinic, patient, users.getReferenceById(authorId), content));
-    return MessageMapper.toResponse(message);
+    Message message = new Message(clinic, patient, users.getReferenceById(authorId), content);
+    tagIfLive(message, patientId);
+    return MessageMapper.toResponse(messages.save(message));
+  }
+
+  /** Se há uma teleconsulta ao vivo do paciente, carimba a mensagem com ela (RN-16/§8). */
+  private void tagIfLive(Message message, UUID patientId) {
+    sessions.findLiveByPatient(patientId).ifPresent(message::attachToSession);
   }
 
   /** Envia uma imagem (PNG/JPEG) com legenda opcional; guarda o binário fora da raiz web (A05). */
@@ -79,16 +88,16 @@ public class MessageService {
     Clinic clinic = clinics.getReferenceById(clinicId);
     String text = (caption == null || caption.isBlank()) ? null : caption.trim();
     Message message =
-        messages.save(
-            new Message(
-                clinic,
-                patient,
-                users.getReferenceById(authorId),
-                text,
-                key,
-                contentType,
-                bytes.length));
-    return MessageMapper.toResponse(message);
+        new Message(
+            clinic,
+            patient,
+            users.getReferenceById(authorId),
+            text,
+            key,
+            contentType,
+            bytes.length);
+    tagIfLive(message, patientId);
+    return MessageMapper.toResponse(messages.save(message));
   }
 
   /** Conteúdo da imagem de uma mensagem, para o cliente exibir. Escopado por clínica (P-06). */

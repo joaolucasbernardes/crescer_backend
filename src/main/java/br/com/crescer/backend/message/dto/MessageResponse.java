@@ -19,6 +19,7 @@ public record MessageResponse(
     boolean hasImage,
     String imageContentType,
     Long imageSizeBytes,
+    UUID telemedicineSessionId,
     Instant createdAt,
     Instant readByClinicAt,
     Instant readByGuardianAt) {}

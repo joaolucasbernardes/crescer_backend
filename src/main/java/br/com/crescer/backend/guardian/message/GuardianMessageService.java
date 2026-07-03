@@ -10,6 +10,7 @@ import br.com.crescer.backend.message.dto.MessageResponse;
 import br.com.crescer.backend.patient.Patient;
 import br.com.crescer.backend.patient.PatientRepository;
 import br.com.crescer.backend.storage.ObjectStorage;
+import br.com.crescer.backend.telemedicine.TelemedicineSessionRepository;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -32,18 +33,21 @@ public class GuardianMessageService {
   private final GuardianRepository guardians;
   private final GuardianAccessGuard guard;
   private final ObjectStorage storage;
+  private final TelemedicineSessionRepository sessions;
 
   public GuardianMessageService(
       MessageRepository messages,
       PatientRepository patients,
       GuardianRepository guardians,
       GuardianAccessGuard guard,
-      ObjectStorage storage) {
+      ObjectStorage storage,
+      TelemedicineSessionRepository sessions) {
     this.messages = messages;
     this.patients = patients;
     this.guardians = guardians;
     this.guard = guard;
     this.storage = storage;
+    this.sessions = sessions;
   }
 
   /** Envia uma mensagem do responsável para o prontuário da criança vinculada. */
@@ -52,8 +56,10 @@ public class GuardianMessageService {
     UUID guardianId = guard.requireLinkedGuardian(accountId, patientId);
     Patient patient = patients.findById(patientId).orElseThrow(GuardianMessageService::notFound);
     Guardian author = guardians.findById(guardianId).orElseThrow(GuardianMessageService::notFound);
-    Message saved = messages.save(new Message(patient, author, content));
-    return MessageMapper.toResponse(saved);
+    Message message = new Message(patient, author, content);
+    // Enviada durante a teleconsulta ao vivo? Carimba a sessão para sinalizar o trecho depois.
+    sessions.findLiveByPatient(patientId).ifPresent(message::attachToSession);
+    return MessageMapper.toResponse(messages.save(message));
   }
 
   /** Abre a conversa e marca como lidas as mensagens da equipe (recibo de leitura). */

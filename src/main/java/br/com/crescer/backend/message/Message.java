@@ -3,6 +3,7 @@ package br.com.crescer.backend.message;
 import br.com.crescer.backend.clinic.Clinic;
 import br.com.crescer.backend.guardian.Guardian;
 import br.com.crescer.backend.patient.Patient;
+import br.com.crescer.backend.telemedicine.TelemedicineSession;
 import br.com.crescer.backend.tenant.TenantScopedEntity;
 import br.com.crescer.backend.user.User;
 import jakarta.persistence.Column;
@@ -56,6 +57,12 @@ public class Message extends TenantScopedEntity {
 
   @Column(name = "image_size_bytes", updatable = false)
   private Long imageSizeBytes;
+
+  // Sessão de teleconsulta durante a qual a mensagem foi trocada (nula fora de teleconsulta). O
+  // backend carimba enquanto a sala está LIVE; serve para a thread sinalizar o trecho da chamada.
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "telemedicine_session_id")
+  private TelemedicineSession telemedicineSession;
 
   @Column(name = "read_by_clinic_at")
   private Instant readByClinicAt;
@@ -139,6 +146,15 @@ public class Message extends TenantScopedEntity {
   /** Se a mensagem carrega uma imagem (o front decide entre mostrar texto e/ou miniatura). */
   public boolean hasImage() {
     return imageStorageKey != null;
+  }
+
+  public TelemedicineSession getTelemedicineSession() {
+    return telemedicineSession;
+  }
+
+  /** Marca que esta mensagem foi trocada dentro de uma teleconsulta ao vivo (RN-16/§8). */
+  public void attachToSession(TelemedicineSession session) {
+    this.telemedicineSession = session;
   }
 
   public Instant getReadByClinicAt() {

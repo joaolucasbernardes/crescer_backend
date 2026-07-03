@@ -15,6 +15,9 @@ public final class MessageMapper {
     var authorId = fromGuardian ? message.getGuardianAuthor().getId() : message.getAuthor().getId();
     var authorName =
         fromGuardian ? message.getGuardianAuthor().getFullName() : message.getAuthor().getName();
+    // getId() de uma associação lazy não inicializa o proxy (o id vem da FK): sem N+1.
+    var sessionId =
+        message.getTelemedicineSession() == null ? null : message.getTelemedicineSession().getId();
     return new MessageResponse(
         message.getId(),
         message.getContent(),
@@ -24,6 +27,7 @@ public final class MessageMapper {
         message.hasImage(),
         message.getImageContentType(),
         message.getImageSizeBytes(),
+        sessionId,
         message.getCreatedAt(),
         message.getReadByClinicAt(),
         message.getReadByGuardianAt());
