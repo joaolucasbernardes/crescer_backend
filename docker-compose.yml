@@ -14,6 +14,10 @@ services:
     restart: unless-stopped
     ports:
       - "${FRONTEND_PORT:-5173}:80"
+      - "${FRONTEND_HTTPS_PORT:-5444}:443"
+    volumes:
+      # Certificado da LAN montado em runtime (nunca embutido na imagem — P-04).
+      - ./docker/certs:/etc/nginx/certs:ro
     depends_on:
       app:
         condition: service_healthy
@@ -32,6 +36,10 @@ services:
     restart: unless-stopped
     ports:
       - "${FAMILIA_PORT:-5174}:80"
+      - "${FAMILIA_HTTPS_PORT:-5443}:443"
+    volumes:
+      # Certificado da LAN montado em runtime (nunca embutido na imagem — P-04).
+      - ./docker/certs:/etc/nginx/certs:ro
     depends_on:
       app:
         condition: service_healthy
@@ -108,6 +116,22 @@ services:
       - "7880:7880" # sinalização (ws/http)
       - "7881:7881" # RTC/TCP
       - "7882:7882/udp" # RTC/UDP
+    networks:
+      - crescer
+
+  # Terminação TLS (WSS) na frente do LiveKit: a partir da página HTTPS no celular, ws:// seria
+  # bloqueado (mixed content), então a sinalização entra em wss://IP:7443 e é encaminhada ao
+  # livekit:7880. A mídia (UDP 7882 / TCP 7881) continua indo direto ao node-ip da LAN.
+  livekit-tls:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    ports:
+      - "${LIVEKIT_TLS_PORT:-7443}:443"
+    volumes:
+      - ./docker/nginx-livekit-tls.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./docker/certs:/etc/nginx/certs:ro
+    depends_on:
+      - livekit
     networks:
       - crescer
 

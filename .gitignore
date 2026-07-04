@@ -21,8 +21,11 @@ Thumbs.db
 .env.backup
 .env.production
 
-# Certificados de CA específicos da máquina/rede (inspeção TLS); nunca versionar.
-/docker/certs/*.crt
+# Certificados e chaves específicos da máquina/rede (inspeção TLS e TLS local da LAN); nunca
+# versionar (P-04). Ignora tudo na pasta, menos a documentação e o marcador de diretório.
+/docker/certs/*
+!/docker/certs/.gitkeep
+!/docker/certs/README.md
 
 # Logs
 *.log
