@@ -23,12 +23,21 @@ public interface TelemedicineSessionRepository extends JpaRepository<Telemedicin
       @Param("appointmentIds") Collection<UUID> appointmentIds);
 
   /**
-   * Sessão ao vivo de um paciente, se houver — para carimbar as mensagens trocadas durante a
-   * teleconsulta. Na prática há no máximo uma por paciente ao mesmo tempo.
+   * Sessões ao vivo de um paciente, da mais recente para a mais antiga — para carimbar as mensagens
+   * trocadas durante a teleconsulta. O esperado é uma só, mas nada impede várias consultas de
+   * telemedicina do mesmo paciente ficarem LIVE ao mesmo tempo (ex.: sala aberta e não encerrada);
+   * por isso a lista, evitando o {@code NonUniqueResultException} que derrubava o envio de
+   * mensagem.
    */
   @Query(
       "select s from TelemedicineSession s"
           + " where s.appointment.patient.id = :patientId"
-          + " and s.status = br.com.crescer.backend.telemedicine.TelemedicineStatus.LIVE")
-  Optional<TelemedicineSession> findLiveByPatient(@Param("patientId") UUID patientId);
+          + " and s.status = br.com.crescer.backend.telemedicine.TelemedicineStatus.LIVE"
+          + " order by s.startedAt desc")
+  List<TelemedicineSession> findLiveByPatientOrdered(@Param("patientId") UUID patientId);
+
+  /** A teleconsulta ao vivo mais recente do paciente, se houver (a que uma mensagem carimba). */
+  default Optional<TelemedicineSession> findLiveByPatient(UUID patientId) {
+    return findLiveByPatientOrdered(patientId).stream().findFirst();
+  }
 }
