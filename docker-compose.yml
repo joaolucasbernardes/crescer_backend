@@ -66,9 +66,10 @@ services:
       CRESCER_SEED_ADMIN_PASSWORD: ${CRESCER_SEED_ADMIN_PASSWORD:-}
       CRESCER_SEED_GUARDIAN_EMAIL: ${CRESCER_SEED_GUARDIAN_EMAIL:-responsavel@crescer.local}
       CRESCER_SEED_GUARDIAN_PASSWORD: ${CRESCER_SEED_GUARDIAN_PASSWORD:-}
-      # Teleconsulta: URL que o NAVEGADOR usa para o LiveKit (ajuste para o IP da LAN ao testar no
-      # celular). A chave/segredo são compartilhados com o serviço livekit (assinatura do token).
-      CRESCER_TELEMEDICINE_URL: ${CRESCER_TELEMEDICINE_URL:-ws://localhost:7880}
+      # Teleconsulta: URL do LiveKit que o NAVEGADOR usa. Vazia por padrão — o backend deriva do
+      # host/esquema da requisição (localhost→ws:7880, LAN https→wss:7443), servindo médico e
+      # celular sem reconfigurar. Só defina CRESCER_TELEMEDICINE_URL para pinar um host fixo.
+      CRESCER_TELEMEDICINE_URL: ${CRESCER_TELEMEDICINE_URL:-}
       CRESCER_TELEMEDICINE_API_KEY: ${CRESCER_TELEMEDICINE_API_KEY:-devkey}
       CRESCER_TELEMEDICINE_API_SECRET: ${CRESCER_TELEMEDICINE_API_SECRET:-crescer_dev_livekit_secret_0123456789}
       AWS_S3_ENDPOINT: ${AWS_S3_ENDPOINT:-http://minio:9000}

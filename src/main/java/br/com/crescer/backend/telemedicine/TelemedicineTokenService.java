@@ -7,6 +7,7 @@ import com.nimbusds.jose.JWSSigner;
 import com.nimbusds.jose.crypto.MACSigner;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
+import jakarta.servlet.http.HttpServletRequest;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Date;
@@ -14,6 +15,8 @@ import java.util.Map;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 import org.springframework.web.server.ResponseStatusException;
 
 /**
@@ -31,9 +34,33 @@ public class TelemedicineTokenService {
     this.props = props;
   }
 
-  /** URL do servidor de mídia que o cliente usa para conectar. */
+  /**
+   * URL do servidor de mídia que o cliente usa para conectar. Se {@code server-url} estiver fixado
+   * na config, usa-o; senão deriva do host/esquema com que o navegador alcançou a API (via {@code
+   * Host} e {@code X-Forwarded-Proto} postos pelo Nginx). Assim o médico em {@code localhost}
+   * recebe {@code ws://localhost:7880} e o celular na LAN por HTTPS recebe {@code wss://IP:7443},
+   * sem depender de uma URL única que só serve a um dos dois.
+   */
   public String serverUrl() {
-    return props.getServerUrl();
+    String fixed = props.getServerUrl();
+    if (fixed != null && !fixed.isBlank()) {
+      return fixed;
+    }
+    return deriveFromRequest();
+  }
+
+  private String deriveFromRequest() {
+    ServletRequestAttributes attrs =
+        (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
+    if (attrs == null) {
+      // Fora de um request (ex.: job): cai no ws em texto claro, útil só em ambiente local.
+      return "ws://localhost:" + props.getWsPort();
+    }
+    HttpServletRequest request = attrs.getRequest();
+    boolean secure = "https".equalsIgnoreCase(request.getHeader("X-Forwarded-Proto"));
+    String host = request.getServerName();
+    int port = secure ? props.getWssPort() : props.getWsPort();
+    return (secure ? "wss" : "ws") + "://" + host + ":" + port;
   }
 
   /**

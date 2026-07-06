@@ -94,7 +94,11 @@ crescer:
   # Teleconsulta (LiveKit auto-hospedado). A chave/segredo da API vêm do ambiente (P-04). A janela
   # limita quando médico e responsável podem entrar na sala em torno do horário marcado.
   telemedicine:
-    server-url: ${CRESCER_TELEMEDICINE_URL:ws://localhost:7880}
+    # Em branco: a URL do LiveKit é derivada do host/esquema da requisição (localhost→ws, LAN
+    # https→wss). Fixe (CRESCER_TELEMEDICINE_URL) só para pinar um host em produção.
+    server-url: ${CRESCER_TELEMEDICINE_URL:}
+    ws-port: ${CRESCER_TELEMEDICINE_WS_PORT:7880}
+    wss-port: ${CRESCER_TELEMEDICINE_WSS_PORT:7443}
     api-key: ${CRESCER_TELEMEDICINE_API_KEY:}
     api-secret: ${CRESCER_TELEMEDICINE_API_SECRET:}
     token-ttl: PT30M

@@ -8,7 +8,11 @@ import com.nimbusds.jwt.SignedJWT;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Map;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 /**
  * O token do LiveKit precisa ser assinado corretamente e restrito a UMA sala — é o que impede um
@@ -25,6 +29,29 @@ class TelemedicineTokenServiceTest {
     props.setApiKey(API_KEY);
     props.setApiSecret(API_SECRET);
     return new TelemedicineTokenService(props);
+  }
+
+  /** Serviço sem URL fixa: a URL do servidor é derivada da requisição. */
+  private TelemedicineTokenService derivingTokenService() {
+    TelemedicineProperties props = new TelemedicineProperties();
+    props.setServerUrl("");
+    props.setApiKey(API_KEY);
+    props.setApiSecret(API_SECRET);
+    return new TelemedicineTokenService(props);
+  }
+
+  private void bindRequest(String serverName, String forwardedProto) {
+    MockHttpServletRequest request = new MockHttpServletRequest();
+    request.setServerName(serverName);
+    if (forwardedProto != null) {
+      request.addHeader("X-Forwarded-Proto", forwardedProto);
+    }
+    RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
+  }
+
+  @AfterEach
+  void clearRequest() {
+    RequestContextHolder.resetRequestAttributes();
   }
 
   @Test
@@ -48,7 +75,20 @@ class TelemedicineTokenServiceTest {
   }
 
   @Test
-  void serverUrlComesFromConfiguration() {
+  void serverUrlComesFromConfigurationWhenFixed() {
+    bindRequest("192.168.0.10", "https"); // mesmo com requisição, a URL fixa tem prioridade
     assertThat(tokenService().serverUrl()).isEqualTo("wss://media.local");
+  }
+
+  @Test
+  void serverUrlDerivesPlainWsForHttpAccess() {
+    bindRequest("localhost", null); // desktop em localhost (sem X-Forwarded-Proto)
+    assertThat(derivingTokenService().serverUrl()).isEqualTo("ws://localhost:7880");
+  }
+
+  @Test
+  void serverUrlDerivesSecureWssForHttpsAccess() {
+    bindRequest("192.168.100.196", "https"); // celular na LAN via HTTPS
+    assertThat(derivingTokenService().serverUrl()).isEqualTo("wss://192.168.100.196:7443");
   }
 }

@@ -10,8 +10,19 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 @ConfigurationProperties(prefix = "crescer.telemedicine")
 public class TelemedicineProperties {
 
-  /** URL do servidor LiveKit que o cliente usa para conectar (ex.: wss://host:7880). */
+  /**
+   * URL fixa do servidor LiveKit (ex.: wss://host:7443). Quando em branco (padrão), a URL é
+   * derivada do host/esquema com que o navegador alcançou a API — assim o mesmo backend serve o
+   * médico em localhost (ws) e o celular na LAN por HTTPS (wss) sem reconfigurar. Defina só para
+   * fixar em prod.
+   */
   private String serverUrl = "";
+
+  /** Porta de sinalização em texto claro (ws), usada quando o acesso é http (ex.: localhost). */
+  private int wsPort = 7880;
+
+  /** Porta de sinalização sobre TLS (wss), usada quando o acesso é https (ex.: celular na LAN). */
+  private int wssPort = 7443;
 
   private String apiKey = "";
   private String apiSecret = "";
@@ -31,6 +42,22 @@ public class TelemedicineProperties {
 
   public void setServerUrl(String serverUrl) {
     this.serverUrl = serverUrl;
+  }
+
+  public int getWsPort() {
+    return wsPort;
+  }
+
+  public void setWsPort(int wsPort) {
+    this.wsPort = wsPort;
+  }
+
+  public int getWssPort() {
+    return wssPort;
+  }
+
+  public void setWssPort(int wssPort) {
+    this.wssPort = wssPort;
   }
 
   public String getApiKey() {
