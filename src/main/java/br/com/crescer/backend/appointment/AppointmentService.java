@@ -1,6 +1,8 @@
 package br.com.crescer.backend.appointment;
 
 import br.com.crescer.backend.appointment.dto.AppointmentResponse;
+import br.com.crescer.backend.billing.ServiceType;
+import br.com.crescer.backend.billing.ServiceTypeRepository;
 import br.com.crescer.backend.clinic.Clinic;
 import br.com.crescer.backend.clinic.ClinicRepository;
 import br.com.crescer.backend.patient.Patient;
@@ -17,6 +19,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,18 +34,24 @@ public class AppointmentService {
   private final ClinicRepository clinics;
   private final UserRepository users;
   private final TelemedicineSessionRepository sessions;
+  private final ServiceTypeRepository serviceTypes;
+  private final ApplicationEventPublisher events;
 
   public AppointmentService(
       AppointmentRepository appointments,
       PatientRepository patients,
       ClinicRepository clinics,
       UserRepository users,
-      TelemedicineSessionRepository sessions) {
+      TelemedicineSessionRepository sessions,
+      ServiceTypeRepository serviceTypes,
+      ApplicationEventPublisher events) {
     this.appointments = appointments;
     this.patients = patients;
     this.clinics = clinics;
     this.users = users;
     this.sessions = sessions;
+    this.serviceTypes = serviceTypes;
+    this.events = events;
   }
 
   @Transactional
@@ -51,15 +60,19 @@ public class AppointmentService {
       Instant scheduledAt,
       String reason,
       AppointmentModality modality,
-      UUID professionalId) {
+      UUID professionalId,
+      UUID serviceTypeId) {
     Patient patient = scopedPatient(patientId);
     UUID clinicId = currentClinicId();
     Clinic clinic = clinics.getReferenceById(clinicId);
     User professional = resolveProfessional(modality, professionalId, clinicId);
 
     Appointment appointment =
-        appointments.save(
-            new Appointment(clinic, patient, scheduledAt, reason, modality, professional));
+        new Appointment(clinic, patient, scheduledAt, reason, modality, professional);
+    if (serviceTypeId != null) {
+      appointment.setServiceType(resolveServiceType(serviceTypeId));
+    }
+    appointment = appointments.save(appointment);
 
     TelemedicineStatus telemedicineStatus = null;
     if (modality == AppointmentModality.TELEMEDICINE) {
@@ -100,7 +113,15 @@ public class AppointmentService {
 
   @Transactional
   public AppointmentResponse complete(UUID patientId, UUID appointmentId) {
-    return transition(patientId, appointmentId, Appointment::complete);
+    return transition(
+        patientId,
+        appointmentId,
+        appointment -> {
+          appointment.complete();
+          // O Financeiro escuta e gera a cobrança pendente na mesma transação (RN — cobrança nasce
+          // da consulta concluída). Sem tipo de atendimento, nada é gerado.
+          events.publishEvent(new AppointmentCompletedEvent(appointment));
+        });
   }
 
   @Transactional
@@ -174,6 +195,15 @@ public class AppointmentService {
         .findScopedById(patientId)
         .orElseThrow(
             () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Paciente não encontrado."));
+  }
+
+  private ServiceType resolveServiceType(UUID serviceTypeId) {
+    return serviceTypes
+        .findScopedById(serviceTypeId)
+        .orElseThrow(
+            () ->
+                new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Tipo de atendimento inválido."));
   }
 
   private static String newRoomName() {

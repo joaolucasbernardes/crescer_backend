@@ -1,5 +1,6 @@
 package br.com.crescer.backend.appointment;
 
+import br.com.crescer.backend.billing.ServiceType;
 import br.com.crescer.backend.clinic.Clinic;
 import br.com.crescer.backend.patient.Patient;
 import br.com.crescer.backend.tenant.TenantScopedEntity;
@@ -42,6 +43,11 @@ public class Appointment extends TenantScopedEntity {
   @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "professional_id")
   private User professional;
+
+  // Tipo de atendimento (tabela de preços). Opcional: define o valor e gera a cobrança ao concluir.
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "service_type_id")
+  private ServiceType serviceType;
 
   protected Appointment() {
     // exigido pelo JPA
@@ -120,5 +126,13 @@ public class Appointment extends TenantScopedEntity {
 
   public User getProfessional() {
     return professional;
+  }
+
+  public ServiceType getServiceType() {
+    return serviceType;
+  }
+
+  public void setServiceType(ServiceType serviceType) {
+    this.serviceType = serviceType;
   }
 }

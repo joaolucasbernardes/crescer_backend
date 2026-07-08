@@ -1,6 +1,7 @@
 package br.com.crescer.backend.appointment;
 
 import br.com.crescer.backend.appointment.dto.AppointmentResponse;
+import br.com.crescer.backend.billing.ServiceType;
 import br.com.crescer.backend.telemedicine.TelemedicineStatus;
 import br.com.crescer.backend.user.User;
 
@@ -16,6 +17,7 @@ public final class AppointmentMapper {
   public static AppointmentResponse toResponse(
       Appointment a, TelemedicineStatus telemedicineStatus) {
     User professional = a.getProfessional();
+    ServiceType serviceType = a.getServiceType();
     return new AppointmentResponse(
         a.getId(),
         a.getPatient().getId(),
@@ -26,6 +28,9 @@ public final class AppointmentMapper {
         a.getModality(),
         professional == null ? null : professional.getId(),
         professional == null ? null : professional.getName(),
+        serviceType == null ? null : serviceType.getId(),
+        serviceType == null ? null : serviceType.getName(),
+        serviceType == null ? null : serviceType.getPrice(),
         telemedicineStatus,
         a.getCreatedAt());
   }

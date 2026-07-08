@@ -41,7 +41,8 @@ public class AppointmentController {
             request.scheduledAt(),
             request.reason(),
             request.modality(),
-            request.professionalId());
+            request.professionalId(),
+            request.serviceTypeId());
     return ResponseEntity.created(
             URI.create("/api/v1/patients/" + patientId + "/appointments/" + created.id()))
         .body(created);
