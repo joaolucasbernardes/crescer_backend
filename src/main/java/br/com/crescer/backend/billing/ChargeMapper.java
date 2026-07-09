@@ -24,6 +24,7 @@ public final class ChargeMapper {
         c.getAmount(),
         c.getStatus(),
         c.getPaymentMethod(),
+        c.getInstallments(),
         c.getPaidAt(),
         c.getPayerName(),
         c.getPayerDocument(),

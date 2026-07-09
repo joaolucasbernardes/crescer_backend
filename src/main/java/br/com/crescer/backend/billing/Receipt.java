@@ -52,6 +52,10 @@ public class Receipt extends TenantScopedEntity {
   @Column(name = "payment_method", length = 20, updatable = false)
   private PaymentMethod paymentMethod;
 
+  // Parcelas no cartão de crédito (1 = à vista). Nulo nas demais formas.
+  @Column(updatable = false)
+  private Integer installments;
+
   @Column(name = "clinic_name", nullable = false, length = 160, updatable = false)
   private String clinicName;
 
@@ -99,6 +103,7 @@ public class Receipt extends TenantScopedEntity {
     this.payerName = charge.getPayerName();
     this.payerDocument = charge.getPayerDocument();
     this.paymentMethod = charge.getPaymentMethod();
+    this.installments = charge.getInstallments();
     // Snapshot dos dados fiscais da clínica.
     this.clinicName = clinic.getName();
     this.clinicCnpj = clinic.getCnpj();
@@ -147,6 +152,10 @@ public class Receipt extends TenantScopedEntity {
 
   public PaymentMethod getPaymentMethod() {
     return paymentMethod;
+  }
+
+  public Integer getInstallments() {
+    return installments;
   }
 
   public String getClinicName() {

@@ -102,7 +102,7 @@ class ChargeServiceIT {
   private ChargeResponse pay(UUID chargeId, PaymentMethod method) {
     return service.pay(
         chargeId,
-        new RegisterPaymentRequest(method, null, "Maria", "12345678900"),
+        new RegisterPaymentRequest(method, null, "Maria", "12345678900", null),
         UUID.randomUUID());
   }
 }

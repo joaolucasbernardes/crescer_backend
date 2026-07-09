@@ -35,21 +35,42 @@ class ChargeTest {
   void registeringPaymentMarksItPaid() {
     Charge charge = pendingCharge();
 
-    charge.registerPayment(PaymentMethod.PIX, PAID_AT, "Maria", "12345678900");
+    charge.registerPayment(PaymentMethod.PIX, PAID_AT, "Maria", "12345678900", null);
 
     assertThat(charge.getStatus()).isEqualTo(ChargeStatus.PAID);
     assertThat(charge.getPaymentMethod()).isEqualTo(PaymentMethod.PIX);
     assertThat(charge.getPaidAt()).isEqualTo(PAID_AT);
     assertThat(charge.getPayerName()).isEqualTo("Maria");
     assertThat(charge.getPayerDocument()).isEqualTo("12345678900");
+    // Parcelas só valem para cartão de crédito.
+    assertThat(charge.getInstallments()).isNull();
+  }
+
+  @Test
+  void creditCardPaymentKeepsInstallments() {
+    Charge charge = pendingCharge();
+
+    charge.registerPayment(PaymentMethod.CREDIT_CARD, PAID_AT, "Maria", null, 3);
+
+    assertThat(charge.getInstallments()).isEqualTo(3);
+  }
+
+  @Test
+  void creditCardWithoutInstallmentsIsSinglePayment() {
+    Charge charge = pendingCharge();
+
+    charge.registerPayment(PaymentMethod.CREDIT_CARD, PAID_AT, "Maria", null, null);
+
+    assertThat(charge.getInstallments()).isEqualTo(1);
   }
 
   @Test
   void paidChargeCannotBePaidAgain() {
     Charge charge = pendingCharge();
-    charge.registerPayment(PaymentMethod.PIX, PAID_AT, "Maria", null);
+    charge.registerPayment(PaymentMethod.PIX, PAID_AT, "Maria", null, null);
 
-    assertThatThrownBy(() -> charge.registerPayment(PaymentMethod.CASH, PAID_AT, "Maria", null))
+    assertThatThrownBy(
+            () -> charge.registerPayment(PaymentMethod.CASH, PAID_AT, "Maria", null, null))
         .isInstanceOf(IllegalStateException.class);
   }
 
@@ -65,7 +86,7 @@ class ChargeTest {
   @Test
   void paidChargeIsReversedNotCancelled() {
     Charge charge = pendingCharge();
-    charge.registerPayment(PaymentMethod.PIX, PAID_AT, "Maria", null);
+    charge.registerPayment(PaymentMethod.PIX, PAID_AT, "Maria", null, null);
 
     assertThatThrownBy(charge::cancel).isInstanceOf(IllegalStateException.class);
 

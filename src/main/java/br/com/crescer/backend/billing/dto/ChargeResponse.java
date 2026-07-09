@@ -20,6 +20,7 @@ public record ChargeResponse(
     BigDecimal amount,
     ChargeStatus status,
     PaymentMethod paymentMethod,
+    Integer installments,
     Instant paidAt,
     String payerName,
     String payerDocument,

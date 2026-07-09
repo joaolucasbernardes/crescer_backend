@@ -58,6 +58,9 @@ public class Charge extends TenantScopedEntity {
   @Column(name = "paid_at")
   private Instant paidAt;
 
+  // Parcelas no cartão de crédito (1 = à vista, 2..12 = parcelado). Nulo nas demais formas.
+  private Integer installments;
+
   @Column(name = "payer_name", length = 160)
   private String payerName;
 
@@ -95,8 +98,14 @@ public class Charge extends TenantScopedEntity {
   }
 
   /** Registra o recebimento e passa a cobrança para PAGA. Só vale para cobrança pendente. */
+  // Zerar as parcelas fora do cartão de crédito é intencional (nulo = sem parcelamento).
+  @SuppressWarnings("PMD.NullAssignment")
   public void registerPayment(
-      PaymentMethod method, Instant paidAt, String payerName, String payerDocument) {
+      PaymentMethod method,
+      Instant paidAt,
+      String payerName,
+      String payerDocument,
+      Integer installments) {
     if (status != ChargeStatus.PENDING) {
       throw new IllegalStateException("Só é possível pagar uma cobrança pendente.");
     }
@@ -104,7 +113,17 @@ public class Charge extends TenantScopedEntity {
     this.paidAt = paidAt;
     this.payerName = payerName;
     this.payerDocument = payerDocument;
+    // Parcelas só fazem sentido no cartão de crédito; à vista (ou outra forma) fica nulo.
+    this.installments =
+        method == PaymentMethod.CREDIT_CARD ? normalizeInstallments(installments) : null;
     this.status = ChargeStatus.PAID;
+  }
+
+  private static Integer normalizeInstallments(Integer installments) {
+    if (installments == null || installments < 1) {
+      return 1;
+    }
+    return Math.min(installments, 12);
   }
 
   /** Cancela uma cobrança ainda pendente (nunca uma paga — essa se estorna). */
@@ -155,6 +174,10 @@ public class Charge extends TenantScopedEntity {
 
   public Instant getPaidAt() {
     return paidAt;
+  }
+
+  public Integer getInstallments() {
+    return installments;
   }
 
   public String getPayerName() {

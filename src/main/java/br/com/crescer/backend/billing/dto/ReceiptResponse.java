@@ -16,6 +16,7 @@ public record ReceiptResponse(
     String payerName,
     String payerDocument,
     PaymentMethod paymentMethod,
+    Integer installments,
     String clinicName,
     String clinicCnpj,
     String clinicAddress,

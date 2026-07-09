@@ -18,6 +18,7 @@ public final class ReceiptMapper {
         r.getPayerName(),
         r.getPayerDocument(),
         r.getPaymentMethod(),
+        r.getInstallments(),
         r.getClinicName(),
         r.getClinicCnpj(),
         r.getClinicAddress(),

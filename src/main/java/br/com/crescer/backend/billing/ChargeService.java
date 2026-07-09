@@ -92,7 +92,11 @@ public class ChargeService {
     Instant paidAt = request.paidAt() != null ? request.paidAt() : Instant.now();
     try {
       charge.registerPayment(
-          request.method(), paidAt, request.payerName(), request.payerDocument());
+          request.method(),
+          paidAt,
+          request.payerName(),
+          request.payerDocument(),
+          request.installments());
     } catch (IllegalStateException e) {
       throw new ResponseStatusException(HttpStatus.CONFLICT, e.getMessage(), e);
     }
