@@ -14,8 +14,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 /**
- * Conclui o login após a senha já ter sido validada. Perfis clínicos precisam de MFA (RN-19): no
- * primeiro acesso o segredo é gerado e devolvido para configuração; nos seguintes, exige-se o
+ * Conclui o login após a senha já ter sido validada. Todo usuário interno precisa de MFA (RN-19):
+ * no primeiro acesso o segredo é gerado e devolvido para configuração; nos seguintes, exige-se o
  * código TOTP antes de emitir tokens. Sem código válido, nenhum token é emitido (falha fechada).
  */
 @Service
@@ -45,7 +45,7 @@ public class AuthService {
             .filter(User::isActive)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
 
-    if (!user.hasClinicalRole()) {
+    if (!user.requiresMfa()) {
       return authenticated(user);
     }
     if (!user.isMfaEnabled()) {

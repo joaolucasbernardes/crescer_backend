@@ -4,7 +4,7 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 
-/** Credenciais de login. {@code code} é o TOTP, exigido em perfis clínicos (RN-19). */
+/** Credenciais de login. {@code code} é o TOTP, exigido de todo usuário interno (RN-19). */
 public record LoginRequest(
     @Email @NotBlank String email,
     @NotBlank String password,

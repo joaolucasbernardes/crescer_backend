@@ -22,7 +22,7 @@ import org.springframework.web.server.ResponseStatusException;
  */
 @RestController
 @RequestMapping("/api/v1/patients/{patientId}/educational-content")
-@PreAuthorize("hasAnyRole('ADMIN', 'MEDICO', 'SECRETARIA')")
+@PreAuthorize("hasAnyRole('ADMIN', 'MEDICO')")
 public class EducationalContentController {
 
   private final EducationalContentCatalog catalog;

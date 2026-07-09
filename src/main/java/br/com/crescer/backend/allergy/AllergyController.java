@@ -17,12 +17,12 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Alergias de um paciente. Aninhado sob o paciente; acesso restrito à equipe da clínica (RN-18) e
- * isolado por clínica (P-06).
+ * Alergias de um paciente. Conteúdo clínico: só o corpo clínico (médico/admin) acessa — a
+ * secretaria não vê alergias/dose. Isolado por clínica (P-06).
  */
 @RestController
 @RequestMapping("/api/v1/patients/{patientId}/allergies")
-@PreAuthorize("hasAnyRole('ADMIN', 'MEDICO', 'SECRETARIA')")
+@PreAuthorize("hasAnyRole('ADMIN', 'MEDICO')")
 public class AllergyController {
 
   private final AllergyService service;

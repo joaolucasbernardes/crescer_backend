@@ -17,12 +17,12 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Consultas de um paciente (linha do tempo do prontuário). Aninhado sob o paciente; acesso restrito
- * à equipe da clínica (RN-18) e isolado por clínica (P-06).
+ * Consultas de um paciente (linha do tempo do prontuário). Conteúdo clínico: só o corpo clínico
+ * (médico/admin) acessa; a secretaria não vê o prontuário. Isolado por clínica (P-06).
  */
 @RestController
 @RequestMapping("/api/v1/patients/{patientId}/consultations")
-@PreAuthorize("hasAnyRole('ADMIN', 'MEDICO', 'SECRETARIA')")
+@PreAuthorize("hasAnyRole('ADMIN', 'MEDICO')")
 public class ConsultationController {
 
   private final ConsultationService service;

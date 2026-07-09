@@ -104,9 +104,18 @@ public class User extends BaseEntity {
     return roles.isEmpty() ? EnumSet.noneOf(Role.class) : EnumSet.copyOf(roles);
   }
 
-  /** Verdadeiro se o usuário tem ao menos um perfil clínico (exige MFA). */
+  /** Verdadeiro se o usuário tem ao menos um perfil clínico (edita conteúdo clínico). */
   public boolean hasClinicalRole() {
     return roles.stream().anyMatch(Role::isClinical);
+  }
+
+  /**
+   * Todo usuário interno — médico, secretária ou admin — acessa dado sensível de criança e por isso
+   * passa pelo segundo fator no login (RN-19, P-01). Diferente de {@link #hasClinicalRole()}, que
+   * marca só quem edita conteúdo clínico.
+   */
+  public boolean requiresMfa() {
+    return !roles.isEmpty();
   }
 
   public String getMfaSecret() {

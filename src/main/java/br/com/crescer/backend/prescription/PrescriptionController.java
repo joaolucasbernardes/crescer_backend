@@ -21,12 +21,12 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Prescrições de um paciente. Leitura para a equipe clínica; emissão apenas pelo médico (RN-03).
- * Aninhado sob o paciente e isolado por clínica (P-06).
+ * Prescrições de um paciente. Conteúdo clínico: leitura só pelo corpo clínico (médico/admin) — a
+ * secretaria não vê prescrições; emissão apenas pelo médico (RN-03). Isolado por clínica (P-06).
  */
 @RestController
 @RequestMapping("/api/v1/patients/{patientId}/prescriptions")
-@PreAuthorize("hasAnyRole('ADMIN', 'MEDICO', 'SECRETARIA')")
+@PreAuthorize("hasAnyRole('ADMIN', 'MEDICO')")
 public class PrescriptionController {
 
   private final PrescriptionService service;
