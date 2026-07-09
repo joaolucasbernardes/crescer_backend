@@ -1,5 +1,6 @@
 package br.com.crescer.backend.telemedicine;
 
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -40,4 +41,16 @@ public interface TelemedicineSessionRepository extends JpaRepository<Telemedicin
   default Optional<TelemedicineSession> findLiveByPatient(UUID patientId) {
     return findLiveByPatientOrdered(patientId).stream().findFirst();
   }
+
+  /**
+   * Salas ainda abertas ({@code statuses}) cujo horário marcado já passou do limite ({@code
+   * threshold} = agora − janela de entrada) — as vencidas que o job de manutenção encerra. Sem
+   * escopo de tenant: roda em job de sistema, varrendo todas as clínicas de propósito.
+   */
+  @Query(
+      "select s from TelemedicineSession s"
+          + " where s.status in :statuses and s.appointment.scheduledAt < :threshold")
+  List<TelemedicineSession> findStaleOpenSessions(
+      @Param("statuses") Collection<TelemedicineStatus> statuses,
+      @Param("threshold") Instant threshold);
 }

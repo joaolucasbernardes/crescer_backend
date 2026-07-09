@@ -85,6 +85,13 @@ crescer:
   # MFA (TOTP). O issuer aparece no app autenticador da pessoa (rótulo da conta).
   mfa:
     issuer: Crescer
+  # Pools do trabalho fora do ciclo da requisição (@Async e @Scheduled). Conservador por padrão;
+  # sobe por ambiente conforme a carga (e-mail, push, lembretes, relatórios).
+  async:
+    core-pool-size: ${ASYNC_CORE_POOL_SIZE:2}
+    max-pool-size: ${ASYNC_MAX_POOL_SIZE:8}
+    queue-capacity: ${ASYNC_QUEUE_CAPACITY:200}
+    scheduler-pool-size: ${ASYNC_SCHEDULER_POOL_SIZE:2}
   # Autocomplete de nome de medicamento (RxTerms da NLM, gratuita e sem chave). Só o NOME — a dose
   # continua sendo do médico. Destino ÚNICO e fixo: é a allowlist anti-SSRF (A01). Dá para desligar.
   medication:
@@ -104,6 +111,8 @@ crescer:
     token-ttl: PT30M
     join-before: PT15M
     join-after: PT90M
+    # De quanto em quanto tempo o job de manutenção encerra salas vencidas (passadas de join-after).
+    maintenance-interval: PT10M
   # Seed de desenvolvimento (perfil dev). A senha vem do ambiente; nunca versionar segredo.
   seed:
     admin-email: ${CRESCER_SEED_ADMIN_EMAIL:admin@crescer.local}
