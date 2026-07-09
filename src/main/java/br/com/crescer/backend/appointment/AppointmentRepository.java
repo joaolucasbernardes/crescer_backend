@@ -29,4 +29,19 @@ public interface AppointmentRepository extends JpaRepository<Appointment, UUID> 
           + " left join fetch a.serviceType"
           + " where a.scheduledAt between :from and :to order by a.scheduledAt")
   List<Appointment> findAgenda(@Param("from") Instant from, @Param("to") Instant to);
+
+  /**
+   * Agenda restrita aos pacientes vinculados a um médico (visão do MEDICO, P-06): só os
+   * agendamentos de quem lhe pertence. O join com {@code PatientDoctorLink} é referenciado pelo
+   * nome da entidade, sem acoplar pacotes.
+   */
+  @Query(
+      "select a from Appointment a join fetch a.patient left join fetch a.professional"
+          + " left join fetch a.serviceType"
+          + " where a.scheduledAt between :from and :to"
+          + " and exists (select 1 from PatientDoctorLink l"
+          + " where l.patient = a.patient and l.doctor.id = :doctorId)"
+          + " order by a.scheduledAt")
+  List<Appointment> findAgendaForDoctor(
+      @Param("from") Instant from, @Param("to") Instant to, @Param("doctorId") UUID doctorId);
 }

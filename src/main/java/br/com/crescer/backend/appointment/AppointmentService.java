@@ -5,8 +5,10 @@ import br.com.crescer.backend.billing.ServiceType;
 import br.com.crescer.backend.billing.ServiceTypeRepository;
 import br.com.crescer.backend.clinic.Clinic;
 import br.com.crescer.backend.clinic.ClinicRepository;
+import br.com.crescer.backend.doctor.PatientDoctorLinkRepository;
 import br.com.crescer.backend.patient.Patient;
-import br.com.crescer.backend.patient.PatientRepository;
+import br.com.crescer.backend.patient.PatientAccessService;
+import br.com.crescer.backend.security.CurrentActor;
 import br.com.crescer.backend.telemedicine.TelemedicineSession;
 import br.com.crescer.backend.telemedicine.TelemedicineSessionRepository;
 import br.com.crescer.backend.telemedicine.TelemedicineStatus;
@@ -30,7 +32,8 @@ import org.springframework.web.server.ResponseStatusException;
 public class AppointmentService {
 
   private final AppointmentRepository appointments;
-  private final PatientRepository patients;
+  private final PatientAccessService patientAccess;
+  private final PatientDoctorLinkRepository patientDoctorLinks;
   private final ClinicRepository clinics;
   private final UserRepository users;
   private final TelemedicineSessionRepository sessions;
@@ -39,14 +42,16 @@ public class AppointmentService {
 
   public AppointmentService(
       AppointmentRepository appointments,
-      PatientRepository patients,
+      PatientAccessService patientAccess,
+      PatientDoctorLinkRepository patientDoctorLinks,
       ClinicRepository clinics,
       UserRepository users,
       TelemedicineSessionRepository sessions,
       ServiceTypeRepository serviceTypes,
       ApplicationEventPublisher events) {
     this.appointments = appointments;
-    this.patients = patients;
+    this.patientAccess = patientAccess;
+    this.patientDoctorLinks = patientDoctorLinks;
     this.clinics = clinics;
     this.users = users;
     this.sessions = sessions;
@@ -62,10 +67,10 @@ public class AppointmentService {
       AppointmentModality modality,
       UUID professionalId,
       UUID serviceTypeId) {
-    Patient patient = scopedPatient(patientId);
+    Patient patient = patientAccess.requireAccessible(patientId);
     UUID clinicId = currentClinicId();
     Clinic clinic = clinics.getReferenceById(clinicId);
-    User professional = resolveProfessional(modality, professionalId, clinicId);
+    User professional = resolveLinkedDoctor(patientId, professionalId, clinicId);
 
     Appointment appointment =
         new Appointment(clinic, patient, scheduledAt, reason, modality, professional);
@@ -85,13 +90,25 @@ public class AppointmentService {
 
   @Transactional(readOnly = true)
   public List<AppointmentResponse> listByPatient(UUID patientId) {
-    scopedPatient(patientId);
+    patientAccess.requireAccessible(patientId);
     return withTelemedicineStatus(appointments.findByPatient(patientId));
   }
 
+  /**
+   * Agenda da janela escopada por papel (P-06): ADMIN/SECRETARIA veem a clínica inteira; um MEDICO
+   * vê apenas os agendamentos dos pacientes vinculados a ele.
+   */
   @Transactional(readOnly = true)
   public List<AppointmentResponse> agenda(Instant from, Instant to) {
-    return withTelemedicineStatus(appointments.findAgenda(from, to));
+    if (CurrentActor.managesWholeClinic()) {
+      return withTelemedicineStatus(appointments.findAgenda(from, to));
+    }
+    UUID doctorId =
+        CurrentActor.id()
+            .orElseThrow(
+                () ->
+                    new ResponseStatusException(HttpStatus.FORBIDDEN, "Usuário não identificado."));
+    return withTelemedicineStatus(appointments.findAgendaForDoctor(from, to, doctorId));
   }
 
   @Transactional
@@ -166,16 +183,12 @@ public class AppointmentService {
         .orElse(null);
   }
 
-  /** Telemedicina exige um médico responsável (anfitrião da sala); presencial pode não ter. */
-  private User resolveProfessional(
-      AppointmentModality modality, UUID professionalId, UUID clinicId) {
-    if (professionalId == null) {
-      if (modality == AppointmentModality.TELEMEDICINE) {
-        throw new ResponseStatusException(
-            HttpStatus.BAD_REQUEST, "Telemedicina exige um médico responsável.");
-      }
-      return null;
-    }
+  /**
+   * Médico responsável da consulta: precisa ser um médico da clínica e estar vinculado ao paciente.
+   * A checagem do vínculo fecha o furo mesmo que o cliente envie um id qualquer (P-06). Na
+   * telemedicina, este médico é também o anfitrião da sala.
+   */
+  private User resolveLinkedDoctor(UUID patientId, UUID professionalId, UUID clinicId) {
     User professional =
         users
             .findScopedById(professionalId, clinicId)
@@ -187,14 +200,11 @@ public class AppointmentService {
       throw new ResponseStatusException(
           HttpStatus.BAD_REQUEST, "O responsável pela consulta deve ser um médico.");
     }
+    if (!patientDoctorLinks.existsByPatientIdAndDoctorId(patientId, professionalId)) {
+      throw new ResponseStatusException(
+          HttpStatus.BAD_REQUEST, "Médico não vinculado a este paciente.");
+    }
     return professional;
-  }
-
-  private Patient scopedPatient(UUID patientId) {
-    return patients
-        .findScopedById(patientId)
-        .orElseThrow(
-            () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Paciente não encontrado."));
   }
 
   private ServiceType resolveServiceType(UUID serviceTypeId) {

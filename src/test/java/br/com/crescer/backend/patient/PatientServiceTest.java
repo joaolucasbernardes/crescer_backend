@@ -3,11 +3,13 @@ package br.com.crescer.backend.patient;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import br.com.crescer.backend.clinic.Clinic;
 import br.com.crescer.backend.clinic.ClinicRepository;
+import br.com.crescer.backend.doctor.PatientDoctorService;
 import br.com.crescer.backend.guardian.GuardianLinkService;
 import br.com.crescer.backend.guardian.GuardianService;
 import br.com.crescer.backend.guardian.Relationship;
@@ -18,6 +20,7 @@ import br.com.crescer.backend.patient.dto.CreatePatientRequest;
 import br.com.crescer.backend.patient.dto.PrimaryGuardianRequest;
 import br.com.crescer.backend.tenant.TenantContext;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -41,6 +44,8 @@ class PatientServiceTest {
   @Mock private PatientMapper mapper;
   @Mock private GuardianService guardians;
   @Mock private GuardianLinkService guardianLinks;
+  @Mock private PatientDoctorService patientDoctors;
+  @Mock private PatientAccessService patientAccess;
   @InjectMocks private PatientService service;
 
   private static final UUID PATIENT = UUID.randomUUID();
@@ -62,12 +67,20 @@ class PatientServiceTest {
               new GuardianResponse(
                   guardianId, "Mãe da Ana", null, null, "11999990000", null, null, null));
 
+      UUID doctorId = UUID.randomUUID();
       PrimaryGuardianRequest guardian =
           new PrimaryGuardianRequest(
               "Mãe da Ana", null, null, "11999990000", null, Relationship.MOTHER, "v1");
       service.create(
           new CreatePatientRequest(
-              "Ana Lima", LocalDate.of(2022, 1, 5), BiologicalSex.FEMALE, guardian));
+              "Ana Lima",
+              LocalDate.of(2022, 1, 5),
+              BiologicalSex.FEMALE,
+              List.of(doctorId),
+              guardian));
+
+      // O(s) médico(s) responsável(is) são vinculados na mesma operação (invariante ≥1 médico).
+      verify(patientDoctors).linkAll(any(), eq(List.of(doctorId)), any());
 
       // O responsável é criado e o vínculo com consentimento é registrado na mesma operação
       // (RN-14).

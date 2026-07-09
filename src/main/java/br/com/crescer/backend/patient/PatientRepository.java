@@ -26,6 +26,22 @@ public interface PatientRepository extends JpaRepository<Patient, UUID> {
   Page<Patient> findAllScoped(Pageable pageable);
 
   /**
+   * Busca por id restrita aos pacientes vinculados a um médico — visão do MEDICO (P-06): ele só
+   * enxerga quem lhe pertence. Paciente de outro médico retorna vazio (vira 404, não vazamento). O
+   * join com {@code PatientDoctorLink} é referenciado pelo nome da entidade, sem acoplar pacotes.
+   */
+  @Query(
+      "select p from Patient p join PatientDoctorLink l on l.patient = p"
+          + " where p.id = :id and l.doctor.id = :doctorId and p.archivedAt is null")
+  Optional<Patient> findScopedByIdForDoctor(@Param("id") UUID id, @Param("doctorId") UUID doctorId);
+
+  /** Listagem paginada dos pacientes ativos vinculados a um médico (visão do MEDICO). */
+  @Query(
+      "select p from Patient p join PatientDoctorLink l on l.patient = p"
+          + " where l.doctor.id = :doctorId and p.archivedAt is null")
+  Page<Patient> findAllScopedForDoctor(@Param("doctorId") UUID doctorId, Pageable pageable);
+
+  /**
    * Busca por id incluindo arquivados — usada só pelo fluxo administrativo de arquivar/restaurar,
    * que precisa enxergar o paciente independentemente do estado. Continua escopada por clínica.
    */
