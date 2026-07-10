@@ -102,6 +102,12 @@ crescer:
     max-pool-size: ${ASYNC_MAX_POOL_SIZE:8}
     queue-capacity: ${ASYNC_QUEUE_CAPACITY:200}
     scheduler-pool-size: ${ASYNC_SCHEDULER_POOL_SIZE:2}
+  # Lembretes proativos (RN-09): consulta de amanhã e vacina atrasada, por e-mail ao responsável.
+  # cron/zone controlam quando o job roda (08:00 no horário de Brasília por padrão).
+  reminder:
+    enabled: ${CRESCER_REMINDERS_ENABLED:true}
+    zone: ${CRESCER_REMINDERS_ZONE:America/Sao_Paulo}
+    cron: ${CRESCER_REMINDERS_CRON:0 0 8 * * *}
   # Autocomplete de nome de medicamento (RxTerms da NLM, gratuita e sem chave). Só o NOME — a dose
   # continua sendo do médico. Destino ÚNICO e fixo: é a allowlist anti-SSRF (A01). Dá para desligar.
   medication:

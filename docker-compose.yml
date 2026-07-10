@@ -66,6 +66,9 @@ services:
       CRESCER_SEED_ADMIN_PASSWORD: ${CRESCER_SEED_ADMIN_PASSWORD:-}
       CRESCER_SEED_GUARDIAN_EMAIL: ${CRESCER_SEED_GUARDIAN_EMAIL:-responsavel@crescer.local}
       CRESCER_SEED_GUARDIAN_PASSWORD: ${CRESCER_SEED_GUARDIAN_PASSWORD:-}
+      # Lembretes proativos (consulta de amanhã / vacina atrasada). Ajuste o cron para testar ao vivo.
+      CRESCER_REMINDERS_ENABLED: ${CRESCER_REMINDERS_ENABLED:-true}
+      CRESCER_REMINDERS_CRON: ${CRESCER_REMINDERS_CRON:-0 0 8 * * *}
       # Teleconsulta: URL do LiveKit que o NAVEGADOR usa. Vazia por padrão — o backend deriva do
       # host/esquema da requisição (localhost→ws:7880, LAN https→wss:7443), servindo médico e
       # celular sem reconfigurar. Só defina CRESCER_TELEMEDICINE_URL para pinar um host fixo.

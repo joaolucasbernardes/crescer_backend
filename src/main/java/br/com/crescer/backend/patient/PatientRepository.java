@@ -1,5 +1,6 @@
 package br.com.crescer.backend.patient;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
@@ -53,4 +54,11 @@ public interface PatientRepository extends JpaRepository<Patient, UUID> {
    */
   @Query("select p from Patient p where p.archivedAt is not null order by p.archivedAt desc")
   Page<Patient> findAllArchivedScoped(Pageable pageable);
+
+  /**
+   * Todos os pacientes ativos — usado pelo job de lembretes, que roda sem tenant (varre todas as
+   * clínicas de propósito). Fora desse job de sistema, prefira as variantes escopadas por clínica.
+   */
+  @Query("select p from Patient p where p.archivedAt is null")
+  List<Patient> findAllActive();
 }

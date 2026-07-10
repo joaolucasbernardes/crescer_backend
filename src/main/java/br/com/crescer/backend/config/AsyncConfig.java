@@ -1,5 +1,6 @@
 package br.com.crescer.backend.config;
 
+import br.com.crescer.backend.reminder.ReminderProperties;
 import java.util.concurrent.Executor;
 import java.util.concurrent.ThreadPoolExecutor;
 import org.slf4j.Logger;
@@ -24,7 +25,7 @@ import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
 @Configuration
 @EnableAsync
 @EnableScheduling
-@EnableConfigurationProperties(AsyncProperties.class)
+@EnableConfigurationProperties({AsyncProperties.class, ReminderProperties.class})
 public class AsyncConfig implements AsyncConfigurer {
 
   private static final Logger LOG = LoggerFactory.getLogger(AsyncConfig.class);
