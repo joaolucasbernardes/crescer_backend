@@ -76,7 +76,15 @@ public class SecurityConfig {
                             permissions.policy("geolocation=(), camera=(), microphone=()")))
         .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
         .authorizeHttpRequests(
-            auth -> auth.requestMatchers(PUBLIC_ENDPOINTS).permitAll().anyRequest().authenticated())
+            auth ->
+                auth.requestMatchers(PUBLIC_ENDPOINTS)
+                    .permitAll()
+                    // Métricas Prometheus: só ADMIN (scraping usa credencial de admin). health/info
+                    // seguem públicos para probes; o resto do actuator exige autenticação.
+                    .requestMatchers("/actuator/prometheus")
+                    .hasRole("ADMIN")
+                    .anyRequest()
+                    .authenticated())
         .oauth2ResourceServer(
             oauth2 -> oauth2.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter)))
         .httpBasic(basic -> basic.disable())

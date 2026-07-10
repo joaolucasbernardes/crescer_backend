@@ -51,7 +51,8 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        # prometheus fica exposto porém protegido (só ADMIN, ver SecurityConfig); health/info públicos.
+        include: health,info,prometheus
   endpoint:
     health:
       probes:
@@ -59,6 +60,10 @@ management:
       show-details: never
 
 logging:
+  # requestId (MDC, via RequestIdFilter) em toda linha — correlaciona os logs de uma requisição.
+  # Em produção, defina LOGGING_STRUCTURED_FORMAT_CONSOLE=ecs para emitir os logs em JSON.
+  pattern:
+    level: "%5p [%X{requestId:-}]"
   level:
     root: INFO
 
