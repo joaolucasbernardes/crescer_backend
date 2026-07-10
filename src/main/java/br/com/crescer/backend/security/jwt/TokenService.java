@@ -79,6 +79,11 @@ public class TokenService {
     refreshStore.revoke(refreshToken);
   }
 
+  /** Revoga todas as sessões do usuário — usado ao trocar/redefinir a senha (A07). */
+  public void revokeAllSessions(UUID userId) {
+    refreshStore.revokeAllForUser(userId);
+  }
+
   private String newRefreshToken() {
     byte[] bytes = new byte[32];
     random.nextBytes(bytes);

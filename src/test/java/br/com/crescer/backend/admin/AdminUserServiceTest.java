@@ -7,6 +7,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 
 import br.com.crescer.backend.admin.dto.CreateUserRequest;
+import br.com.crescer.backend.auth.password.PasswordService;
 import br.com.crescer.backend.clinic.Clinic;
 import br.com.crescer.backend.clinic.ClinicRepository;
 import br.com.crescer.backend.tenant.TenantContext;
@@ -39,6 +40,7 @@ class AdminUserServiceTest {
   @Mock private ClinicRepository clinics;
   @Mock private PasswordEncoder passwordEncoder;
   @Mock private AdminUserMapper mapper;
+  @Mock private PasswordService passwordService;
   @InjectMocks private AdminUserService service;
 
   private static final UUID CLINIC = UUID.randomUUID();

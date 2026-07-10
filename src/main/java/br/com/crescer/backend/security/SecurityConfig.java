@@ -2,6 +2,7 @@ package br.com.crescer.backend.security;
 
 import br.com.crescer.backend.audit.AccessLogFilter;
 import br.com.crescer.backend.audit.AuditService;
+import br.com.crescer.backend.auth.password.PasswordResetProperties;
 import br.com.crescer.backend.tenant.TenantContextFilter;
 import java.util.List;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -30,7 +31,7 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
-@EnableConfigurationProperties(CorsProperties.class)
+@EnableConfigurationProperties({CorsProperties.class, PasswordResetProperties.class})
 public class SecurityConfig {
 
   /** Rotas públicas: autenticação (médico e responsável), verificação de saúde e smoke test. */

@@ -82,6 +82,11 @@ crescer:
       issuer: crescer
       access-ttl: PT15M
       refresh-ttl: P7D
+    # Redefinição de senha por e-mail: link curto e de uso único. O link-base é a página do
+    # frontend que recebe o token (?token=...); vem do ambiente para casar com o domínio.
+    password-reset:
+      token-ttl: PT30M
+      link-base: ${CRESCER_PASSWORD_RESET_LINK_BASE:http://localhost:5173/redefinir-senha}
   # MFA (TOTP). O issuer aparece no app autenticador da pessoa (rótulo da conta).
   mfa:
     issuer: Crescer

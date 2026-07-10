@@ -2,6 +2,7 @@ package br.com.crescer.backend.admin;
 
 import br.com.crescer.backend.admin.dto.AdminUserResponse;
 import br.com.crescer.backend.admin.dto.CreateUserRequest;
+import br.com.crescer.backend.auth.password.PasswordService;
 import br.com.crescer.backend.clinic.Clinic;
 import br.com.crescer.backend.clinic.ClinicRepository;
 import br.com.crescer.backend.security.CurrentActor;
@@ -30,16 +31,19 @@ public class AdminUserService {
   private final ClinicRepository clinics;
   private final PasswordEncoder passwordEncoder;
   private final AdminUserMapper mapper;
+  private final PasswordService passwordService;
 
   public AdminUserService(
       UserRepository users,
       ClinicRepository clinics,
       PasswordEncoder passwordEncoder,
-      AdminUserMapper mapper) {
+      AdminUserMapper mapper,
+      PasswordService passwordService) {
     this.users = users;
     this.clinics = clinics;
     this.passwordEncoder = passwordEncoder;
     this.mapper = mapper;
+    this.passwordService = passwordService;
   }
 
   @Transactional(readOnly = true)
@@ -97,6 +101,15 @@ public class AdminUserService {
     user.setMfaSecret(null);
     user.setMfaEnabled(false);
     return mapper.toResponse(user);
+  }
+
+  /**
+   * Aciona a redefinição de senha de um usuário da clínica: envia a ele o link por e-mail (o admin
+   * nunca escolhe nem vê a senha). Escopado pela clínica, como as demais ações administrativas.
+   */
+  @Transactional(readOnly = true)
+  public void requestPasswordReset(UUID id) {
+    passwordService.sendResetLink(findScoped(id));
   }
 
   /** Falha se o usuário é o último admin ativo da clínica (impede a clínica ficar sem gestão). */
