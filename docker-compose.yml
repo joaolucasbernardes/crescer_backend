@@ -169,6 +169,39 @@ services:
     networks:
       - crescer
 
+  # Backup automatizado e cifrado do banco (Seções 7.2 e 13). Sidecar isolado da API: se a
+  # aplicação cair, os backups continuam. Cifra em repouso (AES-256/PBKDF2), retém por N dias e roda
+  # um teste de restauração semanal num banco descartável. A CHAVE nunca é versionada (P-04); sem
+  # ela o serviço falha fechado e não grava nada em claro.
+  db-backup:
+    build:
+      context: ./docker/backup
+    image: crescer-db-backup:dev
+    restart: unless-stopped
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB:-crescer}
+      POSTGRES_USER: ${POSTGRES_USER:-crescer}
+      # pg_dump/pg_restore autenticam por senha (mesma do serviço postgres).
+      PGPASSWORD: ${POSTGRES_PASSWORD:-crescer_local_dev}
+      BACKUP_ENCRYPTION_KEY: ${CRESCER_BACKUP_ENCRYPTION_KEY:-}
+      BACKUP_TIME_UTC: ${CRESCER_BACKUP_TIME_UTC:-03:00}
+      # Defina um intervalo em segundos para forçar backups frequentes ao testar (vazio = diário).
+      BACKUP_INTERVAL_SECONDS: ${CRESCER_BACKUP_INTERVAL_SECONDS:-}
+      BACKUP_RETENTION_DAYS: ${CRESCER_BACKUP_RETENTION_DAYS:-14}
+      BACKUP_ON_START: ${CRESCER_BACKUP_ON_START:-true}
+      VERIFY_WEEKDAY: ${CRESCER_BACKUP_VERIFY_WEEKDAY:-7}
+      # Cópia offsite (opcional, tipicamente só em produção) — ver docs/BACKUP-RESTORE.md.
+      BACKUP_OFFSITE_CMD: ${CRESCER_BACKUP_OFFSITE_CMD:-}
+    volumes:
+      - backup-data:/backups
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - crescer
+
   minio:
     image: minio/minio:latest
     restart: unless-stopped
@@ -206,6 +239,7 @@ volumes:
   postgres-data:
   redis-data:
   minio-data:
+  backup-data:
 
 networks:
   crescer:
