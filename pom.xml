@@ -109,10 +109,21 @@
             <artifactId>spring-boot-starter-data-redis</artifactId>
         </dependency>
 
-        <!-- Observabilidade -->
+        <!-- E-mail transacional (redefinição de senha). Sem SMTP em dev; SMTP real em prod. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-mail</artifactId>
+        </dependency>
+
+        <!-- Observabilidade: actuator + métricas em formato Prometheus (endpoint protegido). -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.micrometer</groupId>
+            <artifactId>micrometer-registry-prometheus</artifactId>
+            <scope>runtime</scope>
         </dependency>
 
         <!-- Testes -->
@@ -274,7 +285,7 @@
                 </executions>
             </plugin>
 
-            <!-- JaCoCo: cobertura. Gate inicia em 0% e sobe conforme a lógica clínica chega. -->
+            <!-- JaCoCo: cobertura + gate nos caminhos críticos. -->
             <plugin>
                 <groupId>org.jacoco</groupId>
                 <artifactId>jacoco-maven-plugin</artifactId>
@@ -300,14 +311,106 @@
                             <goal>check</goal>
                         </goals>
                         <configuration>
+                            <haltOnFailure>true</haltOnFailure>
+                            <!-- Gate de cobertura nos caminhos críticos e determinísticos (§12):
+                                 cálculo de dose (com teto), situação vacinal, percentil/escore-z
+                                 (LMS/OMS), marcos do desenvolvimento e a cadeia de auditoria à prova
+                                 de adulteração. São classes de lógica pura, cobertas por testes
+                                 UNITÁRIOS que rodam tanto local (-DskipITs) quanto no CI — por isso o
+                                 piso vale nos dois ambientes (os ITs só somam cobertura). Autorização,
+                                 isolamento (IDOR) e imutabilidade de evolução são exercidos por testes
+                                 de integração (Testcontainers, só no CI) e ficam protegidos pela
+                                 exigência de a suíte passar, não por percentual. Os pisos ficam um
+                                 pouco abaixo da cobertura atual: barram regressão sem travar refactor
+                                 trivial. Suba-os conforme a cobertura crescer. -->
                             <rules>
                                 <rule>
-                                    <element>BUNDLE</element>
+                                    <element>CLASS</element>
+                                    <includes>
+                                        <include>br.com.crescer.backend.dose.DoseCalculator</include>
+                                    </includes>
                                     <limits>
                                         <limit>
                                             <counter>INSTRUCTION</counter>
                                             <value>COVEREDRATIO</value>
-                                            <minimum>0.00</minimum>
+                                            <minimum>0.95</minimum>
+                                        </limit>
+                                        <limit>
+                                            <counter>BRANCH</counter>
+                                            <value>COVEREDRATIO</value>
+                                            <minimum>0.90</minimum>
+                                        </limit>
+                                    </limits>
+                                </rule>
+                                <rule>
+                                    <element>CLASS</element>
+                                    <includes>
+                                        <include>br.com.crescer.backend.vaccine.VaccinationStatusCalculator</include>
+                                    </includes>
+                                    <limits>
+                                        <limit>
+                                            <counter>INSTRUCTION</counter>
+                                            <value>COVEREDRATIO</value>
+                                            <minimum>0.95</minimum>
+                                        </limit>
+                                        <limit>
+                                            <counter>BRANCH</counter>
+                                            <value>COVEREDRATIO</value>
+                                            <minimum>0.85</minimum>
+                                        </limit>
+                                    </limits>
+                                </rule>
+                                <rule>
+                                    <element>CLASS</element>
+                                    <includes>
+                                        <include>br.com.crescer.backend.growth.lms.LmsCalculator</include>
+                                    </includes>
+                                    <limits>
+                                        <limit>
+                                            <counter>INSTRUCTION</counter>
+                                            <value>COVEREDRATIO</value>
+                                            <minimum>0.90</minimum>
+                                        </limit>
+                                        <limit>
+                                            <counter>BRANCH</counter>
+                                            <value>COVEREDRATIO</value>
+                                            <minimum>0.80</minimum>
+                                        </limit>
+                                    </limits>
+                                </rule>
+                                <rule>
+                                    <element>CLASS</element>
+                                    <includes>
+                                        <include>br.com.crescer.backend.milestone.MilestoneStatusCalculator</include>
+                                    </includes>
+                                    <limits>
+                                        <limit>
+                                            <counter>INSTRUCTION</counter>
+                                            <value>COVEREDRATIO</value>
+                                            <minimum>0.95</minimum>
+                                        </limit>
+                                        <limit>
+                                            <counter>BRANCH</counter>
+                                            <value>COVEREDRATIO</value>
+                                            <minimum>0.90</minimum>
+                                        </limit>
+                                    </limits>
+                                </rule>
+                                <rule>
+                                    <element>CLASS</element>
+                                    <includes>
+                                        <include>br.com.crescer.backend.audit.AuditHash</include>
+                                    </includes>
+                                    <limits>
+                                        <limit>
+                                            <counter>INSTRUCTION</counter>
+                                            <value>COVEREDRATIO</value>
+                                            <minimum>0.90</minimum>
+                                        </limit>
+                                        <limit>
+                                            <counter>BRANCH</counter>
+                                            <value>COVEREDRATIO</value>
+                                            <minimum>0.90</minimum>
                                         </limit>
                                     </limits>
                                 </rule>
