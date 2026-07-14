@@ -55,5 +55,3 @@ src/main/resources
 
 Em redes com **inspeção TLS** (alguns antivírus/proxies), o build em container pode falhar
 ao baixar dependências. Veja [`docker/certs/README.md`](docker/certs/README.md).
-
-O arquivo `.env` (segredos reais) **nunca** é versionado — apenas `.env.example`.
