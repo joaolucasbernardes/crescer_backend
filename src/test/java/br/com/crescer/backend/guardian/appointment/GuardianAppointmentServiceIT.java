@@ -7,15 +7,19 @@ import br.com.crescer.backend.TestcontainersConfiguration;
 import br.com.crescer.backend.appointment.Appointment;
 import br.com.crescer.backend.appointment.AppointmentModality;
 import br.com.crescer.backend.appointment.AppointmentRepository;
+import br.com.crescer.backend.appointment.AppointmentStatus;
 import br.com.crescer.backend.appointment.dto.AppointmentResponse;
 import br.com.crescer.backend.clinic.Clinic;
 import br.com.crescer.backend.guardian.Guardian;
 import br.com.crescer.backend.guardian.GuardianPatientLink;
 import br.com.crescer.backend.guardian.GuardianPatientLinkRepository;
+import br.com.crescer.backend.guardian.GuardianRepository;
 import br.com.crescer.backend.guardian.Relationship;
 import br.com.crescer.backend.guardian.auth.GuardianAccessGuard;
 import br.com.crescer.backend.guardian.auth.GuardianAccount;
 import br.com.crescer.backend.guardian.auth.GuardianAccountRepository;
+import br.com.crescer.backend.message.MessageRepository;
+import br.com.crescer.backend.message.SenderKind;
 import br.com.crescer.backend.patient.BiologicalSex;
 import br.com.crescer.backend.patient.Patient;
 import br.com.crescer.backend.telemedicine.TelemedicineSession;
@@ -52,17 +56,20 @@ class GuardianAppointmentServiceIT {
   @Autowired private TelemedicineSessionRepository sessions;
   @Autowired private GuardianAccountRepository accounts;
   @Autowired private GuardianPatientLinkRepository links;
+  @Autowired private GuardianRepository guardians;
+  @Autowired private MessageRepository messages;
 
   private GuardianAppointmentService service;
 
   private UUID accountA;
   private UUID childA;
   private UUID childB;
+  private UUID appointmentA;
 
   @BeforeEach
   void seed() {
     GuardianAccessGuard guard = new GuardianAccessGuard(accounts, links);
-    service = new GuardianAppointmentService(appointments, sessions, guard);
+    service = new GuardianAppointmentService(appointments, sessions, guard, guardians, messages);
 
     Clinic clinicA = em.persist(new Clinic("Clínica A"));
     Clinic clinicB = em.persist(new Clinic("Clínica B"));
@@ -91,7 +98,7 @@ class GuardianAppointmentServiceIT {
     User medico =
         em.persist(
             new User(clinicA, "Dra. Marta", "marta@clinica.com", "hash-m", Set.of(Role.MEDICO)));
-    Appointment appointmentA =
+    Appointment appointment =
         em.persist(
             new Appointment(
                 clinicA,
@@ -100,7 +107,7 @@ class GuardianAppointmentServiceIT {
                 "Teleconsulta de retorno",
                 AppointmentModality.TELEMEDICINE,
                 medico));
-    em.persist(new TelemedicineSession(clinicA, appointmentA, "tc-room-a"));
+    em.persist(new TelemedicineSession(clinicA, appointment, "tc-room-a"));
 
     em.flush();
     em.clear();
@@ -108,6 +115,7 @@ class GuardianAppointmentServiceIT {
     accountA = accA.getId();
     childA = patientA.getId();
     childB = patientB.getId();
+    appointmentA = appointment.getId();
   }
 
   @Test
@@ -129,5 +137,37 @@ class GuardianAppointmentServiceIT {
         .isInstanceOf(ResponseStatusException.class)
         .extracting(e -> ((ResponseStatusException) e).getStatusCode())
         .isEqualTo(HttpStatus.NOT_FOUND);
+  }
+
+  @Test
+  void confirmsOwnChildAppointment() {
+    var result = service.confirm(accountA, childA, appointmentA);
+
+    assertThat(result.status()).isEqualTo(AppointmentStatus.CONFIRMED);
+  }
+
+  @Test
+  void deniesConfirmingThroughAnotherChildWith404() {
+    // Mesmo com o id certo do agendamento, o caminho por uma criança não vinculada nega em 404.
+    assertThatThrownBy(() -> service.confirm(accountA, childB, appointmentA))
+        .isInstanceOf(ResponseStatusException.class)
+        .extracting(e -> ((ResponseStatusException) e).getStatusCode())
+        .isEqualTo(HttpStatus.NOT_FOUND);
+  }
+
+  @Test
+  void rescheduleRequestBecomesGuardianMessageInTheThread() {
+    service.requestReschedule(accountA, childA, appointmentA, "viagem na semana da consulta");
+
+    var thread = messages.findThreadByPatient(childA);
+    assertThat(thread)
+        .singleElement()
+        .satisfies(
+            m -> {
+              assertThat(m.getSenderKind()).isEqualTo(SenderKind.GUARDIAN);
+              assertThat(m.getContent())
+                  .contains("Pedido de remarcação")
+                  .contains("viagem na semana da consulta");
+            });
   }
 }
