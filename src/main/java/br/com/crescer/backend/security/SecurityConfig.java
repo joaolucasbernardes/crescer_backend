@@ -8,6 +8,7 @@ import java.util.List;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -44,12 +45,45 @@ public class SecurityConfig {
     "/api/v1/ping"
   };
 
+  // Documentação da API (springdoc). As rotas só existem quando a propriedade
+  // springdoc.api-docs.enabled liga a doc (desligada por padrão — em produção respondem 404).
+  private static final String[] API_DOCS_ENDPOINTS = {
+    "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html"
+  };
+
   // A API só devolve JSON; uma CSP restritiva protege as páginas de erro contra injeção.
   private static final String CONTENT_SECURITY_POLICY =
       "default-src 'none'; frame-ancestors 'none'; base-uri 'none'";
   private static final long HSTS_MAX_AGE_SECONDS = 31_536_000L; // 1 ano
 
+  /**
+   * Cadeia dedicada à documentação da API: o Swagger UI é uma página com JS/CSS próprios e não
+   * renderiza sob a CSP {@code default-src 'none'} da API — aqui a política é relaxada apenas o
+   * necessário (mesma origem). Só há o que servir quando {@code springdoc.api-docs.enabled} liga a
+   * doc (desligada por padrão; em produção estas rotas respondem 404).
+   */
   @Bean
+  @Order(1)
+  public SecurityFilterChain apiDocsFilterChain(HttpSecurity http) throws Exception {
+    return http.securityMatcher(API_DOCS_ENDPOINTS)
+        .csrf(csrf -> csrf.disable())
+        .headers(
+            headers ->
+                headers
+                    .contentSecurityPolicy(
+                        csp ->
+                            csp.policyDirectives(
+                                "default-src 'self'; img-src 'self' data:;"
+                                    + " style-src 'self' 'unsafe-inline'; script-src 'self';"
+                                    + " frame-ancestors 'none'"))
+                    .frameOptions(frame -> frame.deny()))
+        .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+        .authorizeHttpRequests(auth -> auth.anyRequest().permitAll())
+        .build();
+  }
+
+  @Bean
+  @Order(2)
   public SecurityFilterChain securityFilterChain(
       HttpSecurity http,
       JwtAuthenticationConverter jwtAuthenticationConverter,

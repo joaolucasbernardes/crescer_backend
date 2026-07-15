@@ -32,6 +32,7 @@
         <jacoco.version>0.8.12</jacoco.version>
         <dependency-check.version>10.0.4</dependency-check.version>
         <awssdk.version>2.29.20</awssdk.version>
+        <springdoc.version>2.8.9</springdoc.version>
     </properties>
 
     <!-- BOM do AWS SDK v2: alinha as versões dos módulos do SDK (não gerido pelo BOM do Spring). -->
@@ -69,6 +70,14 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-aop</artifactId>
+        </dependency>
+
+        <!-- Documentação da API (OpenAPI/Swagger UI). Desligada por padrão; liga por propriedade
+             fora de produção (springdoc.api-docs.enabled). -->
+        <dependency>
+            <groupId>org.springdoc</groupId>
+            <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+            <version>${springdoc.version}</version>
         </dependency>
 
         <!-- Mapeamento entidade↔DTO: nunca expor entidade JPA crua na resposta (claude.md §5) -->

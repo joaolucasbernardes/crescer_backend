@@ -67,6 +67,16 @@ logging:
   level:
     root: INFO
 
+# Documentação da API (springdoc). Desligada por padrão (A02: superfície mínima em produção);
+# ligue fora de produção com CRESCER_API_DOCS_ENABLED=true → /swagger-ui e /v3/api-docs.
+springdoc:
+  api-docs:
+    enabled: ${CRESCER_API_DOCS_ENABLED:false}
+  swagger-ui:
+    enabled: ${CRESCER_API_DOCS_ENABLED:false}
+    operations-sorter: alpha
+    tags-sorter: alpha
+
 crescer:
   web:
     cors:
