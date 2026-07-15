@@ -49,6 +49,7 @@ class ReminderServiceTest {
   @Mock private VaccinationStatusCalculator calculator;
   @Mock private ReminderDedupStore dedup;
   @Mock private ReminderMailer mailer;
+  @Mock private ReminderPushNotifier push;
 
   private final ReminderProperties props = new ReminderProperties();
   private final Clock clock = Clock.fixed(Instant.parse("2026-07-10T12:00:00Z"), ZoneId.of("UTC"));
@@ -63,6 +64,7 @@ class ReminderServiceTest {
         calculator,
         dedup,
         mailer,
+        push,
         props,
         clock);
   }
@@ -123,7 +125,7 @@ class ReminderServiceTest {
   }
 
   @Test
-  void ignoresGuardianWithoutEmail() {
+  void ignoresGuardianWithoutAnyChannel() {
     UUID patientId = UUID.randomUUID();
     Patient patient = mock(Patient.class);
     when(patient.getId()).thenReturn(patientId);
@@ -134,11 +136,39 @@ class ReminderServiceTest {
     GuardianPatientLink link = linkTo(guardian("  "));
     when(appointments.findAgenda(any(), any())).thenReturn(List.of(appointment));
     when(guardianLinks.findByPatient(patientId)).thenReturn(List.of(link));
+    when(push.canNotify(any())).thenReturn(false);
 
     int sent = service().remindUpcomingAppointments();
 
     assertThat(sent).isZero();
     verifyNoInteractions(dedup, mailer);
+  }
+
+  @Test
+  void sendsPushWhenGuardianHasDeviceButNoEmail() {
+    UUID patientId = UUID.randomUUID();
+    Instant when = Instant.parse("2026-07-11T13:00:00Z");
+    Patient patient = mock(Patient.class);
+    when(patient.getId()).thenReturn(patientId);
+    when(patient.getFullName()).thenReturn("Sofia");
+    Appointment appointment = mock(Appointment.class);
+    when(appointment.getStatus()).thenReturn(AppointmentStatus.SCHEDULED);
+    when(appointment.getPatient()).thenReturn(patient);
+    when(appointment.getId()).thenReturn(UUID.randomUUID());
+    when(appointment.getScheduledAt()).thenReturn(when);
+
+    Guardian guardian = guardian("  ");
+    GuardianPatientLink link = linkTo(guardian);
+    when(appointments.findAgenda(any(), any())).thenReturn(List.of(appointment));
+    when(guardianLinks.findByPatient(patientId)).thenReturn(List.of(link));
+    when(push.canNotify(any())).thenReturn(true);
+    when(dedup.markIfFirst(anyString(), eq(props.getAppointmentDedupTtl()))).thenReturn(true);
+
+    int sent = service().remindUpcomingAppointments();
+
+    assertThat(sent).isEqualTo(1);
+    verifyNoInteractions(mailer);
+    verify(push).sendAppointmentReminder(guardian.getId(), "Sofia", when);
   }
 
   @Test

@@ -27,9 +27,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Motor dos lembretes proativos (RN-09): decide o que avisar e para quem. Duas varreduras —
- * consulta de amanhã e vacina atrasada — que, para cada criança, chegam aos responsáveis com
- * e-mail. A deduplicação garante um aviso por janela. Roda em job de sistema, sem tenant: as
- * varreduras são globais de propósito. O canal (hoje e-mail) fica no {@link ReminderMailer}.
+ * consulta de amanhã e vacina atrasada — que, para cada criança, chegam aos responsáveis
+ * alcançáveis (e-mail e/ou dispositivo com push). A deduplicação garante um aviso por janela,
+ * independentemente do canal. Roda em job de sistema, sem tenant: as varreduras são globais de
+ * propósito. Os canais ficam no {@link ReminderMailer} e no {@link ReminderPushNotifier}.
  */
 @Service
 public class ReminderService {
@@ -42,6 +43,7 @@ public class ReminderService {
   private final VaccinationStatusCalculator calculator;
   private final ReminderDedupStore dedup;
   private final ReminderMailer mailer;
+  private final ReminderPushNotifier push;
   private final ReminderProperties props;
   private final Clock clock;
 
@@ -54,6 +56,7 @@ public class ReminderService {
       VaccinationStatusCalculator calculator,
       ReminderDedupStore dedup,
       ReminderMailer mailer,
+      ReminderPushNotifier push,
       ReminderProperties props,
       Clock clock) {
     this.appointments = appointments;
@@ -64,6 +67,7 @@ public class ReminderService {
     this.calculator = calculator;
     this.dedup = dedup;
     this.mailer = mailer;
+    this.push = push;
     this.props = props;
     this.clock = clock;
   }
@@ -82,14 +86,18 @@ public class ReminderService {
         continue;
       }
       Patient patient = appointment.getPatient();
-      for (Guardian guardian : guardiansWithEmail(patient.getId())) {
+      for (Guardian guardian : notifiableGuardians(patient.getId())) {
         String key = "appt:" + appointment.getId() + ":" + guardian.getId();
         if (dedup.markIfFirst(key, props.getAppointmentDedupTtl())) {
-          mailer.sendAppointmentReminder(
-              guardian.getEmail(),
-              guardian.getFullName(),
-              patient.getFullName(),
-              appointment.getScheduledAt());
+          if (hasEmail(guardian)) {
+            mailer.sendAppointmentReminder(
+                guardian.getEmail(),
+                guardian.getFullName(),
+                patient.getFullName(),
+                appointment.getScheduledAt());
+          }
+          push.sendAppointmentReminder(
+              guardian.getId(), patient.getFullName(), appointment.getScheduledAt());
           sent++;
         }
       }
@@ -111,11 +119,14 @@ public class ReminderService {
       if (overdue.isEmpty()) {
         continue;
       }
-      for (Guardian guardian : guardiansWithEmail(patient.getId())) {
+      for (Guardian guardian : notifiableGuardians(patient.getId())) {
         String key = "vaccine:" + patient.getId() + ":" + guardian.getId();
         if (dedup.markIfFirst(key, props.getVaccineDedupTtl())) {
-          mailer.sendOverdueVaccineReminder(
-              guardian.getEmail(), guardian.getFullName(), patient.getFullName(), overdue);
+          if (hasEmail(guardian)) {
+            mailer.sendOverdueVaccineReminder(
+                guardian.getEmail(), guardian.getFullName(), patient.getFullName(), overdue);
+          }
+          push.sendOverdueVaccineReminder(guardian.getId(), patient.getFullName(), overdue);
           sent++;
         }
       }
@@ -135,11 +146,16 @@ public class ReminderService {
         .toList();
   }
 
-  private List<Guardian> guardiansWithEmail(UUID patientId) {
+  /** Responsáveis alcançáveis por algum canal — quem não tem nenhum não queima a deduplicação. */
+  private List<Guardian> notifiableGuardians(UUID patientId) {
     return guardianLinks.findByPatient(patientId).stream()
         .map(GuardianPatientLink::getGuardian)
-        .filter(guardian -> guardian.getEmail() != null && !guardian.getEmail().isBlank())
+        .filter(guardian -> hasEmail(guardian) || push.canNotify(guardian.getId()))
         .toList();
+  }
+
+  private static boolean hasEmail(Guardian guardian) {
+    return guardian.getEmail() != null && !guardian.getEmail().isBlank();
   }
 
   private static boolean isActive(Appointment appointment) {
