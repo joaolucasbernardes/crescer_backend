@@ -10,6 +10,7 @@ import br.com.crescer.backend.clinic.ClinicRepository;
 import br.com.crescer.backend.patient.BiologicalSex;
 import br.com.crescer.backend.patient.Patient;
 import br.com.crescer.backend.patient.PatientRepository;
+import br.com.crescer.backend.user.UserRepository;
 import java.time.LocalDate;
 import java.util.Optional;
 import java.util.UUID;
@@ -31,6 +32,7 @@ class PrescriptionServiceTest {
   @Mock private PrescriptionRepository prescriptions;
   @Mock private PatientRepository patients;
   @Mock private ClinicRepository clinics;
+  @Mock private UserRepository users;
   @InjectMocks private PrescriptionService service;
 
   private static final UUID PATIENT = UUID.randomUUID();

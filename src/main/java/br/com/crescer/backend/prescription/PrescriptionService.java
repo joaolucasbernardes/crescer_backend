@@ -9,8 +9,13 @@ import br.com.crescer.backend.prescription.dto.CreatePrescriptionRequest;
 import br.com.crescer.backend.prescription.dto.PrescriptionItemResponse;
 import br.com.crescer.backend.prescription.dto.PrescriptionResponse;
 import br.com.crescer.backend.tenant.TenantContext;
+import br.com.crescer.backend.user.User;
+import br.com.crescer.backend.user.UserRepository;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,12 +31,17 @@ public class PrescriptionService {
   private final PrescriptionRepository prescriptions;
   private final PatientRepository patients;
   private final ClinicRepository clinics;
+  private final UserRepository users;
 
   public PrescriptionService(
-      PrescriptionRepository prescriptions, PatientRepository patients, ClinicRepository clinics) {
+      PrescriptionRepository prescriptions,
+      PatientRepository patients,
+      ClinicRepository clinics,
+      UserRepository users) {
     this.prescriptions = prescriptions;
     this.patients = patients;
     this.clinics = clinics;
+    this.users = users;
   }
 
   @Transactional
@@ -52,13 +62,16 @@ public class PrescriptionService {
               item.durationDays(),
               item.instructions()));
     }
-    return toResponse(prescriptions.save(prescription));
+    Prescription saved = prescriptions.save(prescription);
+    return toResponse(saved, prescriberNames(List.of(saved)));
   }
 
   @Transactional(readOnly = true)
   public List<PrescriptionResponse> list(UUID patientId) {
     scopedPatient(patientId);
-    return prescriptions.findByPatient(patientId).stream().map(this::toResponse).toList();
+    List<Prescription> found = prescriptions.findByPatient(patientId);
+    Map<UUID, String> names = prescriberNames(found);
+    return found.stream().map(p -> toResponse(p, names)).toList();
   }
 
   @Transactional(readOnly = true)
@@ -66,7 +79,7 @@ public class PrescriptionService {
     scopedPatient(patientId);
     return prescriptions
         .findScoped(patientId, prescriptionId)
-        .map(this::toResponse)
+        .map(p -> toResponse(p, prescriberNames(List.of(p))))
         .orElseThrow(
             () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Prescrição não encontrada."));
   }
@@ -96,7 +109,13 @@ public class PrescriptionService {
             () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Paciente não encontrado."));
   }
 
-  private PrescriptionResponse toResponse(Prescription p) {
+  /** Nomes dos médicos prescritores, resolvidos em lote (evita N+1 na listagem). */
+  private Map<UUID, String> prescriberNames(List<Prescription> list) {
+    Set<UUID> ids = list.stream().map(Prescription::getPrescribedBy).collect(Collectors.toSet());
+    return users.findAllById(ids).stream().collect(Collectors.toMap(User::getId, User::getName));
+  }
+
+  private PrescriptionResponse toResponse(Prescription p, Map<UUID, String> prescriberNames) {
     List<PrescriptionItemResponse> items =
         p.getItems().stream()
             .map(
@@ -111,7 +130,12 @@ public class PrescriptionService {
                         i.getInstructions()))
             .toList();
     return new PrescriptionResponse(
-        p.getId(), p.getPrescribedBy(), p.getNotes(), p.getCreatedAt(), items);
+        p.getId(),
+        p.getPrescribedBy(),
+        prescriberNames.get(p.getPrescribedBy()),
+        p.getNotes(),
+        p.getCreatedAt(),
+        items);
   }
 
   private static UUID currentClinicId() {
