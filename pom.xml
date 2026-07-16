@@ -231,6 +231,8 @@
                 </configuration>
                 <executions>
                     <execution>
+                        <!-- m2e: checkstyle roda no CLI/CI; no import incremental da IDE só gera ruído. -->
+                        <?m2e ignore?>
                         <goals>
                             <goal>check</goal>
                         </goals>
