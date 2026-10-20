@@ -3,16 +3,14 @@ package br.com.crescer.backend.security;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import br.com.crescer.backend.TestcontainersConfiguration;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.web.client.TestRestTemplate;
+import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpMethod;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 
 /**
  * Caminho real de produção: o Nginx termina o TLS e repassa em HTTP com X-Forwarded-Proto. Sobe o
@@ -25,25 +23,33 @@ class ForwardedHeadersIT {
 
   private static final String HSTS = "Strict-Transport-Security";
 
-  @Autowired private TestRestTemplate rest;
+  private final HttpClient http = HttpClient.newHttpClient();
 
-  @Test
-  void requisicaoHttpsViaProxyRecebeHsts() {
-    HttpHeaders headers = new HttpHeaders();
-    headers.set("X-Forwarded-Proto", "https");
+  @LocalServerPort private int port;
 
-    ResponseEntity<String> response =
-        rest.exchange("/api/v1/ping", HttpMethod.GET, new HttpEntity<>(headers), String.class);
-
-    assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-    assertThat(response.getHeaders().getFirst(HSTS)).contains("max-age=31536000");
+  private HttpResponse<Void> ping(String... headers) throws Exception {
+    HttpRequest.Builder request =
+        HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/api/v1/ping"));
+    if (headers.length > 0) {
+      request.headers(headers);
+    }
+    return http.send(request.build(), HttpResponse.BodyHandlers.discarding());
   }
 
   @Test
-  void requisicaoHttpSemProxyNaoRecebeHsts() {
-    ResponseEntity<String> response = rest.getForEntity("/api/v1/ping", String.class);
+  void requisicaoHttpsViaProxyRecebeHsts() throws Exception {
+    HttpResponse<Void> response = ping("X-Forwarded-Proto", "https");
 
-    assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-    assertThat(response.getHeaders().containsKey(HSTS)).isFalse();
+    assertThat(response.statusCode()).isEqualTo(200);
+    assertThat(response.headers().firstValue(HSTS))
+        .hasValueSatisfying(value -> assertThat(value).contains("max-age=31536000"));
+  }
+
+  @Test
+  void requisicaoHttpSemProxyNaoRecebeHsts() throws Exception {
+    HttpResponse<Void> response = ping();
+
+    assertThat(response.statusCode()).isEqualTo(200);
+    assertThat(response.headers().firstValue(HSTS)).isEmpty();
   }
 }
