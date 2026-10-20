@@ -26,8 +26,9 @@ class SecurityHeadersIT {
 
   @Test
   void respostasTrazemOsCabecalhosDeSeguranca() throws Exception {
+    // HTTPS: o HSTS só é enviado em conexão segura (RFC 6797); via proxy, ver ForwardedHeadersIT.
     mockMvc
-        .perform(get("/api/v1/ping"))
+        .perform(get("/api/v1/ping").secure(true))
         .andExpect(status().isOk())
         .andExpect(
             header()
