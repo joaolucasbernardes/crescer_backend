@@ -1,0 +1,4 @@
+# Falsos positivos analisados. Cada linha é o fingerprint de um achado do gitleaks (commit:arquivo:regra:linha).
+
+# Segredo fictício de teste ("0123456789abcdef..."), usado só para assinar o token do LiveKit no teste unitário.
+fd3d3d63195ae48c7e3129579f07d3b8c9a706df:src/test/java/br/com/crescer/backend/telemedicine/TelemedicineTokenServiceTest.java:generic-api-key:20
