@@ -33,6 +33,11 @@
         <dependency-check.version>13.0.0</dependency-check.version>
         <awssdk.version>2.55.11</awssdk.version>
         <springdoc.version>3.1.1</springdoc.version>
+
+        <!-- Patches de segurança à frente do BOM do Spring Boot (CVEs corrigidas depois do 4.1.1).
+             Remover quando o Boot gerenciar versões iguais ou mais novas. -->
+        <tomcat.version>11.0.27</tomcat.version>
+        <netty.version>4.2.19.Final</netty.version>
     </properties>
 
     <!-- BOM do AWS SDK v2: alinha as versões dos módulos do SDK (não gerido pelo BOM do Spring). -->
