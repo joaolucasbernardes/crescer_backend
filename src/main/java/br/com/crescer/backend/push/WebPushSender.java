@@ -1,7 +1,5 @@
 package br.com.crescer.backend.push;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -17,6 +15,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Entrega de Web Push aos dispositivos do responsável, fora do ciclo da requisição (Seção 11). O
@@ -71,7 +71,7 @@ public class WebPushSender {
     byte[] payload;
     try {
       payload = json.writeValueAsBytes(Map.of("title", title, "body", body));
-    } catch (JsonProcessingException e) {
+    } catch (JacksonException e) {
       String reason = e.getMessage();
       LOG.warn("Não foi possível montar o conteúdo do push: {}", reason);
       return;

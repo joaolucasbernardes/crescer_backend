@@ -24,9 +24,9 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
-import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
+import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
@@ -127,7 +127,7 @@ class GuardianAttachmentServiceIT {
         .isEqualTo(HttpStatus.NOT_FOUND);
   }
 
-  /** Storage de teste: só o suficiente para o caminho de download não tocar o MinIO. */
+  /** Storage de teste: só o suficiente para o caminho de download não tocar o storage real. */
   private static final class InMemoryStorage implements ObjectStorage {
     @Override
     public void put(String key, byte[] content, String contentType) {}

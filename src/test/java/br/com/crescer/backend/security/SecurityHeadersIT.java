@@ -8,8 +8,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import br.com.crescer.backend.TestcontainersConfiguration;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -26,8 +26,9 @@ class SecurityHeadersIT {
 
   @Test
   void respostasTrazemOsCabecalhosDeSeguranca() throws Exception {
+    // HTTPS: o HSTS só é enviado em conexão segura (RFC 6797); via proxy, ver ForwardedHeadersIT.
     mockMvc
-        .perform(get("/api/v1/ping"))
+        .perform(get("/api/v1/ping").secure(true))
         .andExpect(status().isOk())
         .andExpect(
             header()

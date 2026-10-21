@@ -31,9 +31,12 @@ RUN --mount=type=cache,target=/root/.m2 mvn -B -q clean package -DskipTests; \
 FROM eclipse-temurin:21-jre AS runtime
 WORKDIR /app
 
-# Rodar como usuário sem privilégio (nunca root).
+# Rodar como usuário sem privilégio (nunca root). O pebble (gerenciador de serviços que a base
+# Ubuntu embute fora do dpkg, sem atualização via apt) não é usado aqui: sai da imagem para não
+# carregar as CVEs da stdlib Go dele.
 RUN groupadd --system --gid 10001 crescer \
-    && useradd --system --uid 10001 --gid crescer --no-create-home crescer
+    && useradd --system --uid 10001 --gid crescer --no-create-home crescer \
+    && rm -f /usr/bin/pebble
 
 COPY --from=build /build/app.jar /app/app.jar
 RUN chown -R crescer:crescer /app

@@ -46,6 +46,10 @@ server:
     include-message: never
     include-binding-errors: never
   shutdown: graceful
+  # Atrás do Nginx (TLS terminator), confia no X-Forwarded-Proto/For só de proxy de rede interna
+  # (RemoteIpValve do Tomcat). Sem isso a requisição HTTPS chega como HTTP — o HSTS não sai — e o
+  # IP do cliente vira o do proxy, colapsando o rate limit do login e a auditoria num IP só.
+  forward-headers-strategy: native
 
 management:
   endpoints:
@@ -84,7 +88,7 @@ crescer:
       # http://localhost:*). Default cobre o médico (5173) e a família (5174) em dev; a LAN vem do
       # ambiente (CRESCER_CORS_ALLOWED_ORIGINS) para o acesso pelo celular.
       allowed-origins: ${CRESCER_CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:5174}
-  # Storage S3-compatível dos anexos clínicos (MinIO no início). Credenciais vêm do ambiente.
+  # Storage S3-compatível dos anexos clínicos (RustFS em dev). Credenciais vêm do ambiente.
   storage:
     bucket: ${AWS_S3_BUCKET:crescer}
     endpoint: ${AWS_S3_ENDPOINT:http://localhost:9000}

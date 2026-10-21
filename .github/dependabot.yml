@@ -1,0 +1,26 @@
+# Atualização de dependências (A03). Semanal e agrupada para não abrir um PR por pacote; o cooldown
+# só propõe versões publicadas há duas semanas, o que dá tempo de uma versão comprometida ser retirada.
+version: 2
+updates:
+  - package-ecosystem: maven
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 14
+    open-pull-requests-limit: 5
+    groups:
+      maven-minor-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 14
+    groups:
+      actions:
+        patterns: ["*"]

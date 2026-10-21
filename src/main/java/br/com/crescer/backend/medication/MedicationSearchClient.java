@@ -1,8 +1,5 @@
 package br.com.crescer.backend.medication;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -14,6 +11,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Cliente do serviço RxTerms da NLM (autocomplete de nome de medicamento). Só busca o NOME — a dose
@@ -54,7 +53,7 @@ public class MedicationSearchClient {
               .retrieve()
               .body(String.class);
       return parseNames(objectMapper.readTree(body));
-    } catch (RuntimeException | JsonProcessingException e) {
+    } catch (RuntimeException e) {
       // Falha fechada: o autocomplete é conveniência; sem ele o médico digita livremente.
       LOG.debug("Busca de medicamento indisponível para '{}'", term, e);
       return List.of();

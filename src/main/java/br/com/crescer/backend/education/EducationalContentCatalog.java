@@ -1,6 +1,5 @@
 package br.com.crescer.backend.education;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.annotation.PostConstruct;
 import java.io.IOException;
 import java.io.InputStream;
@@ -10,6 +9,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Catálogo de conteúdo educativo por idade, carregado de {@code education/content.json} no
@@ -38,7 +39,7 @@ public class EducationalContentCatalog {
     }
     try (InputStream in = resource.getInputStream()) {
       this.contents = List.of(objectMapper.readValue(in, EducationalContent[].class));
-    } catch (IOException e) {
+    } catch (IOException | JacksonException e) {
       throw new IllegalStateException("Falha ao carregar conteúdo educativo " + PATH, e);
     }
     int count = contents.size();

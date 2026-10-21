@@ -3,8 +3,8 @@ package br.com.crescer.backend.storage;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
- * Configuração do storage S3-compatível dos anexos clínicos (MinIO no início). Credenciais e
- * endpoint vêm do ambiente; nada é versionado (P-04).
+ * Configuração do storage S3-compatível dos anexos clínicos (RustFS em dev). Credenciais e endpoint
+ * vêm do ambiente; nada é versionado (P-04).
  */
 @ConfigurationProperties(prefix = "crescer.storage")
 public class StorageProperties {
@@ -15,7 +15,7 @@ public class StorageProperties {
   private String accessKey = "";
   private String secretKey = "";
 
-  /** MinIO exige acesso por caminho (path-style), não por subdomínio de bucket. */
+  /** Storage self-hosted exige acesso por caminho (path-style), não por subdomínio de bucket. */
   private boolean pathStyle = true;
 
   public String getBucket() {
