@@ -93,7 +93,7 @@ public class ExportService {
         milestones.listAchieved(patientId),
         prescriptions.list(patientId),
         appointments.listByPatient(patientId),
-        messages.list(patientId),
+        messages.history(patientId),
         attachments.list(patientId),
         consultationsWithEvolutions);
   }

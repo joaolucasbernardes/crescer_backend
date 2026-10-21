@@ -126,6 +126,16 @@ public class MessageService {
     return messages.findThreadByPatient(patientId).stream().map(MessageMapper::toResponse).toList();
   }
 
+  /**
+   * A conversa inteira, sem efeito colateral — para a exportação do prontuário (RN-17). Exportar
+   * não é ler: não marca nada como lido, e por isso roda numa transação somente leitura.
+   */
+  @Transactional(readOnly = true)
+  public List<MessageResponse> history(UUID patientId) {
+    scopedPatient(patientId);
+    return messages.findThreadByPatient(patientId).stream().map(MessageMapper::toResponse).toList();
+  }
+
   /** Quantas mensagens do responsável a equipe ainda não leu, para o badge do prontuário. */
   @Transactional(readOnly = true)
   public long unreadCount(UUID patientId) {

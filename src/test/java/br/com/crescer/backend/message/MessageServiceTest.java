@@ -24,6 +24,7 @@ import br.com.crescer.backend.user.Role;
 import br.com.crescer.backend.user.User;
 import br.com.crescer.backend.user.UserRepository;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -171,6 +172,27 @@ class MessageServiceTest {
     ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
     verify(messages).save(captor.capture());
     assertThat(captor.getValue().getTelemedicineSession()).isNull();
+  }
+
+  // Exportar o prontuário (RN-17) lê a conversa inteira, mas não é a equipe abrindo o chat: não
+  // pode marcar nada como lido — e, rodando numa transação somente leitura, nem conseguiria.
+  @Test
+  void historyReadsTheThreadWithoutMarkingItRead() {
+    givenPatientExists();
+    when(messages.findThreadByPatient(PATIENT)).thenReturn(List.of());
+
+    assertThat(service.history(PATIENT)).isEmpty();
+    verify(messages, never()).markGuardianMessagesReadByClinic(any(), any());
+  }
+
+  // Abrir a conversa na tela, ao contrário, é leitura de fato e emite o recibo.
+  @Test
+  void listMarksGuardianMessagesRead() {
+    givenPatientExists();
+
+    service.list(PATIENT);
+
+    verify(messages).markGuardianMessagesReadByClinic(eq(PATIENT), any());
   }
 
   private static void assertStatus(Runnable action, HttpStatus expected) {
