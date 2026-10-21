@@ -6,11 +6,12 @@ spring:
   jackson:
     time-zone: UTC
 
-  # Upload de anexos: limite por arquivo e por requisição (defesa em camadas com o teto do serviço).
+  # Upload de anexos: limite por arquivo e por requisição (defesa em camadas com o teto do serviço,
+  # que é por tipo: 10 MB para documento/imagem, 100 MB para vídeo).
   servlet:
     multipart:
-      max-file-size: 10MB
-      max-request-size: 12MB
+      max-file-size: 100MB
+      max-request-size: 101MB
 
   datasource:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/crescer}
