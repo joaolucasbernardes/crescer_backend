@@ -75,18 +75,32 @@ public interface MessageRepository extends JpaRepository<Message, UUID> {
           + " and m.readByGuardianAt is null")
   long countUnreadByGuardian(@Param(PATIENT_ID) UUID patientId);
 
-  /**
-   * Mensagens do responsável ainda não lidas pela equipe, das mais recentes para as mais antigas —
-   * alimenta o dock de notificações do painel. O filtro de tenant limita à clínica atual (P-06); a
-   * projeção já traz o trecho truncado, evitando carregar as entidades (sem N+1).
-   */
-  @Query(
+  // Projeção do dock de notificações: mensagens do responsável ainda não lidas pela equipe, com o
+  // trecho já truncado no banco (sem carregar as entidades, sem N+1).
+  String UNREAD_NOTIFICATIONS =
       "select new br.com.crescer.backend.notification.dto.UnreadMessageNotification("
           + "m.id, m.patient.id, m.patient.fullName, m.guardianAuthor.fullName,"
           + " substring(m.content, 1, 80), m.createdAt)"
           + " from Message m"
           + " where m.senderKind = br.com.crescer.backend.message.SenderKind.GUARDIAN"
-          + " and m.readByClinicAt is null"
-          + " order by m.createdAt desc")
+          + " and m.readByClinicAt is null";
+
+  /**
+   * Mensagens do responsável ainda não lidas pela equipe, das mais recentes para as mais antigas —
+   * alimenta o dock de notificações do painel. O filtro de tenant limita à clínica atual (P-06).
+   */
+  @Query(UNREAD_NOTIFICATIONS + " order by m.createdAt desc")
   List<UnreadMessageNotification> findUnreadForClinic(Pageable pageable);
+
+  /**
+   * {@link #findUnreadForClinic} restrito aos pacientes vinculados a um médico — visão do MEDICO
+   * (P-06): o dock não mostra trecho de conversa de criança que não é dele.
+   */
+  @Query(
+      UNREAD_NOTIFICATIONS
+          + " and exists (select 1 from PatientDoctorLink l"
+          + " where l.patient = m.patient and l.doctor.id = :doctorId)"
+          + " order by m.createdAt desc")
+  List<UnreadMessageNotification> findUnreadForDoctor(
+      @Param("doctorId") UUID doctorId, Pageable pageable);
 }

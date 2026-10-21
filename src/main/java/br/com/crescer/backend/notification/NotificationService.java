@@ -8,6 +8,7 @@ import br.com.crescer.backend.message.MessageRepository;
 import br.com.crescer.backend.notification.dto.NotificationsResponse;
 import br.com.crescer.backend.notification.dto.TelemedicineNotification;
 import br.com.crescer.backend.notification.dto.UnreadMessageNotification;
+import br.com.crescer.backend.patient.PatientAccessService;
 import br.com.crescer.backend.telemedicine.TelemedicineProperties;
 import br.com.crescer.backend.telemedicine.TelemedicineSession;
 import br.com.crescer.backend.telemedicine.TelemedicineSessionRepository;
@@ -15,6 +16,7 @@ import br.com.crescer.backend.telemedicine.TelemedicineStatus;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import org.springframework.data.domain.PageRequest;
@@ -24,7 +26,8 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Notificações do painel do médico. Só agrega leitura, sem persistir nada: mensagens do responsável
  * ainda não lidas e teleconsultas na janela de entrada. O isolamento por clínica vem do filtro de
- * tenant que já escopa as consultas (P-06), então o painel só enxerga a própria clínica.
+ * tenant que já escopa as consultas; além disso, o médico só vê o que é dos pacientes vinculados a
+ * ele (P-06) — o dock não é atalho para a conversa ou a agenda de criança de outro médico.
  */
 @Service
 public class NotificationService {
@@ -34,27 +37,34 @@ public class NotificationService {
 
   private final MessageRepository messages;
   private final AppointmentRepository appointments;
+  private final PatientAccessService patientAccess;
   private final TelemedicineSessionRepository sessions;
   private final TelemedicineProperties telemedicine;
 
   public NotificationService(
       MessageRepository messages,
       AppointmentRepository appointments,
+      PatientAccessService patientAccess,
       TelemedicineSessionRepository sessions,
       TelemedicineProperties telemedicine) {
     this.messages = messages;
     this.appointments = appointments;
+    this.patientAccess = patientAccess;
     this.sessions = sessions;
     this.telemedicine = telemedicine;
   }
 
   @Transactional(readOnly = true)
   public NotificationsResponse current() {
-    return new NotificationsResponse(unreadMessages(), telemedicineNow());
+    Optional<UUID> doctor = patientAccess.doctorScope();
+    return new NotificationsResponse(unreadMessages(doctor), telemedicineNow(doctor));
   }
 
-  private List<UnreadMessageNotification> unreadMessages() {
-    return messages.findUnreadForClinic(PageRequest.of(0, MAX_UNREAD));
+  private List<UnreadMessageNotification> unreadMessages(Optional<UUID> doctor) {
+    PageRequest page = PageRequest.of(0, MAX_UNREAD);
+    return doctor
+        .map(d -> messages.findUnreadForDoctor(d, page))
+        .orElseGet(() -> messages.findUnreadForClinic(page));
   }
 
   /**
@@ -62,13 +72,17 @@ public class NotificationService {
    * joinAfter]}) contém o momento atual e cuja sala ainda está aberta (WAITING/LIVE). Reusa a mesma
    * janela do fluxo de entrada na sala, para o lembrete só aparecer quando dá para entrar de fato.
    */
-  private List<TelemedicineNotification> telemedicineNow() {
+  private List<TelemedicineNotification> telemedicineNow(Optional<UUID> doctor) {
     Instant now = Instant.now();
     Instant from = now.minus(telemedicine.getJoinAfter());
     Instant to = now.plus(telemedicine.getJoinBefore());
 
+    List<Appointment> agenda =
+        doctor
+            .map(d -> appointments.findAgendaForDoctor(from, to, d))
+            .orElseGet(() -> appointments.findAgenda(from, to));
     List<Appointment> upcoming =
-        appointments.findAgenda(from, to).stream()
+        agenda.stream()
             .filter(a -> a.getModality() == AppointmentModality.TELEMEDICINE)
             .filter(NotificationService::isActive)
             .toList();
