@@ -55,10 +55,34 @@ jobs:
           java-version: "21"
           cache: maven
 
-      - name: Run Dependency-Check
+      # Base do NVD em cache entre execuções: depois da primeira, só o feed de modificações é baixado.
+      - name: Restore NVD data
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.m2/repository/org/owasp/dependency-check-data
+          key: nvd-data-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: nvd-data-
+
+      # Os feeds do NVD às vezes cortam a conexão no meio do download; tenta de novo antes de desistir.
+      - name: Update NVD data
         run: |
           chmod +x ./mvnw
-          ./mvnw -B -Psecurity dependency-check:check
+          for attempt in 1 2 3; do
+            ./mvnw -B -Psecurity dependency-check:update-only && exit 0
+            echo "::warning::Download dos feeds do NVD falhou (tentativa $attempt de 3)"
+            sleep 60
+          done
+          exit 1
+
+      - name: Save NVD data
+        if: always()
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.m2/repository/org/owasp/dependency-check-data
+          key: nvd-data-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Run Dependency-Check
+        run: ./mvnw -B -Psecurity dependency-check:check -DautoUpdate=false
 
       - name: Upload Dependency-Check report
         if: always()
@@ -98,10 +122,12 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # Só a API e suas dependências: os frontends são construídos de outro repositório
-      # (`context: ../frontend`), que não existe neste checkout.
+      # Só a API e o que ela exige para subir (Postgres/Redis): os frontends vêm de outro repositório
+      # (`context: ../frontend`) e o storage de anexos não entra nesta varredura (o cliente S3 é lazy).
       - name: Start application stack
-        run: docker compose up -d --build app
+        run: |
+          docker compose up -d --wait postgres redis
+          docker compose up -d --build --no-deps app
 
       - name: Wait for API health
         run: |
