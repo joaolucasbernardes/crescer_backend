@@ -5,7 +5,7 @@ import br.com.crescer.backend.clinic.ClinicRepository;
 import br.com.crescer.backend.milestone.dto.AchievedMilestoneResponse;
 import br.com.crescer.backend.milestone.dto.RecordMilestoneRequest;
 import br.com.crescer.backend.patient.Patient;
-import br.com.crescer.backend.patient.PatientRepository;
+import br.com.crescer.backend.patient.PatientAccessService;
 import br.com.crescer.backend.tenant.TenantContext;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -19,13 +19,13 @@ import org.springframework.web.server.ResponseStatusException;
 
 /**
  * Registra marcos atingidos e calcula a situação de desenvolvimento contra o catálogo (sinalização
- * de atenção, sem diagnosticar). Escopado pela clínica do paciente (P-06).
+ * de atenção, sem diagnosticar). Só para quem alcança o paciente: clínica e vínculo (P-06).
  */
 @Service
 public class MilestoneService {
 
   private final AchievedMilestoneRepository achieved;
-  private final PatientRepository patients;
+  private final PatientAccessService patientAccess;
   private final ClinicRepository clinics;
   private final MilestoneCatalog catalog;
   private final MilestoneStatusCalculator calculator;
@@ -33,13 +33,13 @@ public class MilestoneService {
 
   public MilestoneService(
       AchievedMilestoneRepository achieved,
-      PatientRepository patients,
+      PatientAccessService patientAccess,
       ClinicRepository clinics,
       MilestoneCatalog catalog,
       MilestoneStatusCalculator calculator,
       Clock clock) {
     this.achieved = achieved;
-    this.patients = patients;
+    this.patientAccess = patientAccess;
     this.clinics = clinics;
     this.catalog = catalog;
     this.calculator = calculator;
@@ -102,10 +102,7 @@ public class MilestoneService {
   }
 
   private Patient scopedPatient(UUID patientId) {
-    return patients
-        .findScopedById(patientId)
-        .orElseThrow(
-            () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Paciente não encontrado."));
+    return patientAccess.requireAccessible(patientId);
   }
 
   private static AchievedMilestoneResponse toResponse(AchievedMilestone m) {

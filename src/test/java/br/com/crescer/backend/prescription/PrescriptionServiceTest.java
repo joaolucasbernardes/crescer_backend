@@ -9,7 +9,7 @@ import br.com.crescer.backend.clinic.Clinic;
 import br.com.crescer.backend.clinic.ClinicRepository;
 import br.com.crescer.backend.patient.BiologicalSex;
 import br.com.crescer.backend.patient.Patient;
-import br.com.crescer.backend.patient.PatientRepository;
+import br.com.crescer.backend.patient.PatientAccessService;
 import br.com.crescer.backend.user.UserRepository;
 import java.time.LocalDate;
 import java.util.Optional;
@@ -30,7 +30,7 @@ import org.springframework.web.server.ResponseStatusException;
 class PrescriptionServiceTest {
 
   @Mock private PrescriptionRepository prescriptions;
-  @Mock private PatientRepository patients;
+  @Mock private PatientAccessService patientAccess;
   @Mock private ClinicRepository clinics;
   @Mock private UserRepository users;
   @InjectMocks private PrescriptionService service;
@@ -48,7 +48,7 @@ class PrescriptionServiceTest {
     Patient patient = patient();
     Prescription prescription =
         new Prescription(new Clinic("Clínica"), patient, "obs", UUID.randomUUID());
-    when(patients.findScopedById(PATIENT)).thenReturn(Optional.of(patient));
+    when(patientAccess.requireAccessible(PATIENT)).thenReturn(patient);
     when(prescriptions.findScoped(PATIENT, PRESCRIPTION)).thenReturn(Optional.of(prescription));
 
     service.delete(PATIENT, PRESCRIPTION);
@@ -58,7 +58,7 @@ class PrescriptionServiceTest {
 
   @Test
   void deleteRejectsPrescriptionOfAnotherPatient() {
-    when(patients.findScopedById(PATIENT)).thenReturn(Optional.of(patient()));
+    when(patientAccess.requireAccessible(PATIENT)).thenReturn(patient());
     when(prescriptions.findScoped(PATIENT, PRESCRIPTION)).thenReturn(Optional.empty());
 
     assertThatThrownBy(() -> service.delete(PATIENT, PRESCRIPTION))

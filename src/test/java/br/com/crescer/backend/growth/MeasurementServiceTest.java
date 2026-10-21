@@ -15,7 +15,7 @@ import br.com.crescer.backend.growth.lms.LmsCalculator;
 import br.com.crescer.backend.growth.lms.WhoGrowthReference;
 import br.com.crescer.backend.patient.BiologicalSex;
 import br.com.crescer.backend.patient.Patient;
-import br.com.crescer.backend.patient.PatientRepository;
+import br.com.crescer.backend.patient.PatientAccessService;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
@@ -37,7 +37,7 @@ import org.springframework.web.server.ResponseStatusException;
 class MeasurementServiceTest {
 
   @Mock private MeasurementRepository measurements;
-  @Mock private PatientRepository patients;
+  @Mock private PatientAccessService patientAccess;
   @Mock private ClinicRepository clinics;
   @Mock private WhoGrowthReference reference;
   @Mock private LmsCalculator calculator;
@@ -82,7 +82,7 @@ class MeasurementServiceTest {
   void updateCorrectsValueAndRecomputesCurve() {
     Measurement measurement = weightOf("2500");
     measurement.applyGrowth(8.0, 99.9, GrowthClassification.ALERT_HIGH);
-    when(patients.findScopedById(PATIENT)).thenReturn(Optional.of(patient()));
+    when(patientAccess.requireAccessible(PATIENT)).thenReturn(patient());
     when(measurements.findScoped(PATIENT, MEASURE)).thenReturn(Optional.of(measurement));
     when(reference.lmsFor(any(), any(), anyInt())).thenReturn(Optional.empty());
 
@@ -97,7 +97,7 @@ class MeasurementServiceTest {
   @Test
   void deleteRemovesScopedMeasurement() {
     Measurement measurement = weightOf("25");
-    when(patients.findScopedById(PATIENT)).thenReturn(Optional.of(patient()));
+    when(patientAccess.requireAccessible(PATIENT)).thenReturn(patient());
     when(measurements.findScoped(PATIENT, MEASURE)).thenReturn(Optional.of(measurement));
 
     service.delete(PATIENT, MEASURE);
@@ -107,7 +107,7 @@ class MeasurementServiceTest {
 
   @Test
   void updateRejectsMeasurementOfAnotherPatient() {
-    when(patients.findScopedById(PATIENT)).thenReturn(Optional.of(patient()));
+    when(patientAccess.requireAccessible(PATIENT)).thenReturn(patient());
     when(measurements.findScoped(PATIENT, MEASURE)).thenReturn(Optional.empty());
 
     assertThatThrownBy(() -> service.update(PATIENT, MEASURE, weightRequest("25")))
@@ -143,7 +143,7 @@ class MeasurementServiceTest {
 
   @Test
   void bmiSeriesPairsWeightAndHeightOfSameDate() {
-    when(patients.findScopedById(PATIENT)).thenReturn(Optional.of(patient()));
+    when(patientAccess.requireAccessible(PATIENT)).thenReturn(patient());
     when(measurements.findSeries(PATIENT, MeasurementType.HEIGHT))
         .thenReturn(List.of(heightOf("100")));
     when(measurements.findSeries(PATIENT, MeasurementType.WEIGHT))
@@ -165,7 +165,7 @@ class MeasurementServiceTest {
 
   @Test
   void bmiSeriesSkipsWeightWithoutMatchingHeight() {
-    when(patients.findScopedById(PATIENT)).thenReturn(Optional.of(patient()));
+    when(patientAccess.requireAccessible(PATIENT)).thenReturn(patient());
     when(measurements.findSeries(PATIENT, MeasurementType.HEIGHT)).thenReturn(List.of());
     when(measurements.findSeries(PATIENT, MeasurementType.WEIGHT))
         .thenReturn(List.of(weightOf("16")));

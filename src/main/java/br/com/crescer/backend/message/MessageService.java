@@ -4,7 +4,7 @@ import br.com.crescer.backend.clinic.Clinic;
 import br.com.crescer.backend.clinic.ClinicRepository;
 import br.com.crescer.backend.message.dto.MessageResponse;
 import br.com.crescer.backend.patient.Patient;
-import br.com.crescer.backend.patient.PatientRepository;
+import br.com.crescer.backend.patient.PatientAccessService;
 import br.com.crescer.backend.storage.ObjectStorage;
 import br.com.crescer.backend.telemedicine.TelemedicineSessionRepository;
 import br.com.crescer.backend.tenant.TenantContext;
@@ -20,7 +20,9 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
-/** Mensagens seguras no prontuário de um paciente (RN-16), escopadas por clínica (P-06). */
+/**
+ * Mensagens seguras no prontuário de um paciente (RN-16), escopadas por clínica e vínculo (P-06).
+ */
 @Service
 public class MessageService {
 
@@ -32,7 +34,7 @@ public class MessageService {
       Map.of("image/png", ".png", "image/jpeg", ".jpg");
 
   private final MessageRepository messages;
-  private final PatientRepository patients;
+  private final PatientAccessService patientAccess;
   private final ClinicRepository clinics;
   private final UserRepository users;
   private final ObjectStorage storage;
@@ -40,13 +42,13 @@ public class MessageService {
 
   public MessageService(
       MessageRepository messages,
-      PatientRepository patients,
+      PatientAccessService patientAccess,
       ClinicRepository clinics,
       UserRepository users,
       ObjectStorage storage,
       TelemedicineSessionRepository sessions) {
     this.messages = messages;
-    this.patients = patients;
+    this.patientAccess = patientAccess;
     this.clinics = clinics;
     this.users = users;
     this.storage = storage;
@@ -100,7 +102,7 @@ public class MessageService {
     return MessageMapper.toResponse(messages.save(message));
   }
 
-  /** Conteúdo da imagem de uma mensagem, para o cliente exibir. Escopado por clínica (P-06). */
+  /** Conteúdo da imagem de uma mensagem, para o cliente exibir. Escopado pelo paciente (P-06). */
   @Transactional(readOnly = true)
   public ObjectStorage.StoredObject imageOf(UUID patientId, UUID messageId) {
     scopedPatient(patientId);
@@ -132,10 +134,7 @@ public class MessageService {
   }
 
   private Patient scopedPatient(UUID patientId) {
-    return patients
-        .findScopedById(patientId)
-        .orElseThrow(
-            () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Paciente não encontrado."));
+    return patientAccess.requireAccessible(patientId);
   }
 
   private byte[] read(MultipartFile file) {

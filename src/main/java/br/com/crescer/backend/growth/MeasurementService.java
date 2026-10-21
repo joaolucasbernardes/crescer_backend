@@ -15,7 +15,7 @@ import br.com.crescer.backend.growth.lms.WhoGrowthReference;
 import br.com.crescer.backend.growth.lms.WhoGrowthReference.AgeLms;
 import br.com.crescer.backend.patient.BiologicalSex;
 import br.com.crescer.backend.patient.Patient;
-import br.com.crescer.backend.patient.PatientRepository;
+import br.com.crescer.backend.patient.PatientAccessService;
 import br.com.crescer.backend.tenant.TenantContext;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -36,25 +36,25 @@ import org.springframework.web.server.ResponseStatusException;
 /**
  * Registra medidas e as plota na curva da OMS (RN-05/06/07). A idade exata em dias é derivada do
  * nascimento; havendo referência LMS para a idade, calcula z-score, percentil e a sinalização (sem
- * diagnosticar). Tudo escopado pela clínica do paciente (P-06).
+ * diagnosticar). Só para quem alcança o paciente: clínica e, para o médico, o vínculo (P-06).
  */
 @Service
 public class MeasurementService {
 
   private final MeasurementRepository measurements;
-  private final PatientRepository patients;
+  private final PatientAccessService patientAccess;
   private final ClinicRepository clinics;
   private final WhoGrowthReference reference;
   private final LmsCalculator calculator;
 
   public MeasurementService(
       MeasurementRepository measurements,
-      PatientRepository patients,
+      PatientAccessService patientAccess,
       ClinicRepository clinics,
       WhoGrowthReference reference,
       LmsCalculator calculator) {
     this.measurements = measurements;
-    this.patients = patients;
+    this.patientAccess = patientAccess;
     this.clinics = clinics;
     this.reference = reference;
     this.calculator = calculator;
@@ -190,7 +190,8 @@ public class MeasurementService {
 
   /**
    * Curva de referência da OMS para o tipo de medida, no sexo do paciente: cada linha de percentil
-   * é o valor que corresponde àquele z em cada idade tabelada (RN-05). Escopada por clínica (P-06).
+   * é o valor que corresponde àquele z em cada idade tabelada (RN-05). Escopada pelo paciente
+   * (P-06).
    */
   @Transactional(readOnly = true)
   public GrowthCurveResponse referenceCurve(UUID patientId, MeasurementType type) {
@@ -270,10 +271,7 @@ public class MeasurementService {
   }
 
   private Patient scopedPatient(UUID patientId) {
-    return patients
-        .findScopedById(patientId)
-        .orElseThrow(
-            () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Paciente não encontrado."));
+    return patientAccess.requireAccessible(patientId);
   }
 
   private Measurement scopedMeasurement(UUID patientId, UUID measurementId) {

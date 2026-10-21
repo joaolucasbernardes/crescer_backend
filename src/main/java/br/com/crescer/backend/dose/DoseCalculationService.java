@@ -6,7 +6,7 @@ import br.com.crescer.backend.dose.dto.DoseCalculationResponse;
 import br.com.crescer.backend.growth.Measurement;
 import br.com.crescer.backend.growth.MeasurementRepository;
 import br.com.crescer.backend.growth.MeasurementType;
-import br.com.crescer.backend.patient.PatientRepository;
+import br.com.crescer.backend.patient.PatientAccessService;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
@@ -18,8 +18,8 @@ import org.springframework.web.server.ResponseStatusException;
 
 /**
  * Calcula a dose por peso de um paciente (RN-11/12): exige um peso recente (do contrário recusa),
- * aplica o teto de segurança e devolve as alergias para alertar o prescritor. Escopado por clínica
- * (P-06).
+ * aplica o teto de segurança e devolve as alergias para alertar o prescritor. Só para o médico
+ * vinculado ao paciente (P-06).
  */
 @Service
 public class DoseCalculationService {
@@ -27,19 +27,19 @@ public class DoseCalculationService {
   /** Janela em que o peso é considerado recente o bastante para calcular dose (RN-11). */
   private static final int RECENT_WEIGHT_DAYS = 90;
 
-  private final PatientRepository patients;
+  private final PatientAccessService patientAccess;
   private final MeasurementRepository measurements;
   private final AllergyService allergies;
   private final DoseCalculator calculator;
   private final Clock clock;
 
   public DoseCalculationService(
-      PatientRepository patients,
+      PatientAccessService patientAccess,
       MeasurementRepository measurements,
       AllergyService allergies,
       DoseCalculator calculator,
       Clock clock) {
-    this.patients = patients;
+    this.patientAccess = patientAccess;
     this.measurements = measurements;
     this.allergies = allergies;
     this.calculator = calculator;
@@ -48,7 +48,7 @@ public class DoseCalculationService {
 
   @Transactional(readOnly = true)
   public DoseCalculationResponse calculate(UUID patientId, DoseCalculationRequest request) {
-    requireScopedPatient(patientId);
+    patientAccess.requireAccessible(patientId);
     Measurement weight = recentWeight(patientId);
 
     DoseResult result =
@@ -80,12 +80,5 @@ public class DoseCalculationService {
           "O peso mais recente está desatualizado; registre um novo para calcular a dose.");
     }
     return latest;
-  }
-
-  private void requireScopedPatient(UUID patientId) {
-    patients
-        .findScopedById(patientId)
-        .orElseThrow(
-            () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Paciente não encontrado."));
   }
 }

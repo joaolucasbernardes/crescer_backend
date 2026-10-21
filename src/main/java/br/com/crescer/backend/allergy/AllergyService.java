@@ -5,7 +5,7 @@ import br.com.crescer.backend.allergy.dto.CreateAllergyRequest;
 import br.com.crescer.backend.clinic.Clinic;
 import br.com.crescer.backend.clinic.ClinicRepository;
 import br.com.crescer.backend.patient.Patient;
-import br.com.crescer.backend.patient.PatientRepository;
+import br.com.crescer.backend.patient.PatientAccessService;
 import br.com.crescer.backend.tenant.TenantContext;
 import java.util.List;
 import java.util.UUID;
@@ -14,18 +14,18 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-/** Registra e lista alergias de um paciente, sempre escopadas pela clínica atual (P-06). */
+/** Registra e lista alergias de um paciente acessível ao ator (clínica e vínculo, P-06). */
 @Service
 public class AllergyService {
 
   private final AllergyRepository allergies;
-  private final PatientRepository patients;
+  private final PatientAccessService patientAccess;
   private final ClinicRepository clinics;
 
   public AllergyService(
-      AllergyRepository allergies, PatientRepository patients, ClinicRepository clinics) {
+      AllergyRepository allergies, PatientAccessService patientAccess, ClinicRepository clinics) {
     this.allergies = allergies;
-    this.patients = patients;
+    this.patientAccess = patientAccess;
     this.clinics = clinics;
   }
 
@@ -53,6 +53,7 @@ public class AllergyService {
 
   @Transactional
   public void delete(UUID patientId, UUID allergyId) {
+    scopedPatient(patientId);
     Allergy allergy =
         allergies
             .findScoped(patientId, allergyId)
@@ -62,10 +63,7 @@ public class AllergyService {
   }
 
   private Patient scopedPatient(UUID patientId) {
-    return patients
-        .findScopedById(patientId)
-        .orElseThrow(
-            () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Paciente não encontrado."));
+    return patientAccess.requireAccessible(patientId);
   }
 
   private static AllergyResponse toResponse(Allergy a) {

@@ -15,7 +15,7 @@ import br.com.crescer.backend.clinic.ClinicRepository;
 import br.com.crescer.backend.message.dto.MessageResponse;
 import br.com.crescer.backend.patient.BiologicalSex;
 import br.com.crescer.backend.patient.Patient;
-import br.com.crescer.backend.patient.PatientRepository;
+import br.com.crescer.backend.patient.PatientAccessService;
 import br.com.crescer.backend.storage.ObjectStorage;
 import br.com.crescer.backend.telemedicine.TelemedicineSession;
 import br.com.crescer.backend.telemedicine.TelemedicineSessionRepository;
@@ -47,7 +47,7 @@ import org.springframework.web.server.ResponseStatusException;
 class MessageServiceTest {
 
   @Mock private MessageRepository messages;
-  @Mock private PatientRepository patients;
+  @Mock private PatientAccessService patientAccess;
   @Mock private ClinicRepository clinics;
   @Mock private UserRepository users;
   @Mock private ObjectStorage storage;
@@ -66,7 +66,7 @@ class MessageServiceTest {
   private void givenPatientExists() {
     Patient patient =
         new Patient(new Clinic("Clínica"), "Ana", LocalDate.of(2022, 1, 1), BiologicalSex.FEMALE);
-    when(patients.findScopedById(PATIENT)).thenReturn(Optional.of(patient));
+    when(patientAccess.requireAccessible(PATIENT)).thenReturn(patient);
   }
 
   @Test

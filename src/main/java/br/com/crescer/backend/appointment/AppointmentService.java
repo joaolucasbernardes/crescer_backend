@@ -149,6 +149,7 @@ public class AppointmentService {
 
   private AppointmentResponse transition(
       UUID patientId, UUID appointmentId, Consumer<Appointment> change) {
+    patientAccess.requireAccessible(patientId);
     Appointment appointment =
         appointments
             .findScoped(patientId, appointmentId)

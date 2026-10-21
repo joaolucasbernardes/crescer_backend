@@ -4,6 +4,7 @@ import br.com.crescer.backend.appointment.Appointment;
 import br.com.crescer.backend.appointment.AppointmentModality;
 import br.com.crescer.backend.appointment.AppointmentRepository;
 import br.com.crescer.backend.appointment.AppointmentStatus;
+import br.com.crescer.backend.patient.PatientAccessService;
 import br.com.crescer.backend.telemedicine.dto.TelemedicineJoinResponse;
 import br.com.crescer.backend.telemedicine.dto.TelemedicineSessionResponse;
 import br.com.crescer.backend.user.Role;
@@ -19,12 +20,13 @@ import org.springframework.web.server.ResponseStatusException;
 /**
  * Lado do médico da teleconsulta: iniciar a sala (é o que a "abre" para o responsável), encerrar e
  * consultar a situação. Só o médico responsável pela consulta (ou um ADMIN) pode iniciar/encerrar —
- * ele é o anfitrião. Escopado por clínica pelo próprio agendamento (P-06).
+ * ele é o anfitrião. Só para quem alcança o paciente: clínica e, para o médico, o vínculo (P-06).
  */
 @Service
 public class TelemedicineService {
 
   private final AppointmentRepository appointments;
+  private final PatientAccessService patientAccess;
   private final TelemedicineSessionRepository sessions;
   private final UserRepository users;
   private final TelemedicineTokenService tokens;
@@ -32,11 +34,13 @@ public class TelemedicineService {
 
   public TelemedicineService(
       AppointmentRepository appointments,
+      PatientAccessService patientAccess,
       TelemedicineSessionRepository sessions,
       UserRepository users,
       TelemedicineTokenService tokens,
       TelemedicineProperties props) {
     this.appointments = appointments;
+    this.patientAccess = patientAccess;
     this.sessions = sessions;
     this.users = users;
     this.tokens = tokens;
@@ -89,6 +93,7 @@ public class TelemedicineService {
   }
 
   private Appointment scopedTelemedicine(UUID patientId, UUID appointmentId) {
+    patientAccess.requireAccessible(patientId);
     Appointment appointment =
         appointments
             .findScoped(patientId, appointmentId)

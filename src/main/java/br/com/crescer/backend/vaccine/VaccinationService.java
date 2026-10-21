@@ -3,7 +3,7 @@ package br.com.crescer.backend.vaccine;
 import br.com.crescer.backend.clinic.Clinic;
 import br.com.crescer.backend.clinic.ClinicRepository;
 import br.com.crescer.backend.patient.Patient;
-import br.com.crescer.backend.patient.PatientRepository;
+import br.com.crescer.backend.patient.PatientAccessService;
 import br.com.crescer.backend.tenant.TenantContext;
 import br.com.crescer.backend.vaccine.dto.AppliedVaccineResponse;
 import br.com.crescer.backend.vaccine.dto.RecordVaccineRequest;
@@ -18,13 +18,13 @@ import org.springframework.web.server.ResponseStatusException;
 
 /**
  * Registra doses aplicadas e calcula a situação vacinal da criança contra o calendário (RN-08/10).
- * Tudo escopado pela clínica do paciente (P-06).
+ * Só para quem alcança o paciente: clínica e, para o médico, o vínculo (P-06).
  */
 @Service
 public class VaccinationService {
 
   private final AppliedVaccineRepository appliedVaccines;
-  private final PatientRepository patients;
+  private final PatientAccessService patientAccess;
   private final ClinicRepository clinics;
   private final VaccineSchedule schedule;
   private final VaccinationStatusCalculator calculator;
@@ -32,13 +32,13 @@ public class VaccinationService {
 
   public VaccinationService(
       AppliedVaccineRepository appliedVaccines,
-      PatientRepository patients,
+      PatientAccessService patientAccess,
       ClinicRepository clinics,
       VaccineSchedule schedule,
       VaccinationStatusCalculator calculator,
       Clock clock) {
     this.appliedVaccines = appliedVaccines;
-    this.patients = patients;
+    this.patientAccess = patientAccess;
     this.clinics = clinics;
     this.schedule = schedule;
     this.calculator = calculator;
@@ -101,10 +101,7 @@ public class VaccinationService {
   }
 
   private Patient scopedPatient(UUID patientId) {
-    return patients
-        .findScopedById(patientId)
-        .orElseThrow(
-            () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Paciente não encontrado."));
+    return patientAccess.requireAccessible(patientId);
   }
 
   private AppliedVaccineResponse toResponse(AppliedVaccine v) {

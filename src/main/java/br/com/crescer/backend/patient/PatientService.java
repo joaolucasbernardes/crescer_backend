@@ -75,8 +75,9 @@ public class PatientService {
     GuardianResponse guardian =
         guardians.create(
             new CreateGuardianRequest(g.fullName(), g.cpf(), g.email(), g.phone(), g.address()));
+    // Pelo paciente, não pelo id: quem cadastra pode estar atribuindo a criança a outro médico.
     guardianLinks.link(
-        patient.getId(),
+        patient,
         new CreateGuardianLinkRequest(guardian.id(), g.relationship(), g.consentTermVersion()));
 
     return mapper.toResponse(patient);

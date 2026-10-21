@@ -9,7 +9,7 @@ import br.com.crescer.backend.clinic.Clinic;
 import br.com.crescer.backend.clinic.ClinicRepository;
 import br.com.crescer.backend.patient.BiologicalSex;
 import br.com.crescer.backend.patient.Patient;
-import br.com.crescer.backend.patient.PatientRepository;
+import br.com.crescer.backend.patient.PatientAccessService;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Optional;
@@ -30,7 +30,7 @@ import org.springframework.web.server.ResponseStatusException;
 class MilestoneServiceTest {
 
   @Mock private AchievedMilestoneRepository achieved;
-  @Mock private PatientRepository patients;
+  @Mock private PatientAccessService patientAccess;
   @Mock private ClinicRepository clinics;
   @Mock private MilestoneCatalog catalog;
   @Mock private MilestoneStatusCalculator calculator;
@@ -49,7 +49,7 @@ class MilestoneServiceTest {
     Patient patient = patient();
     AchievedMilestone milestone =
         new AchievedMilestone(new Clinic("Clínica"), patient, "SMILE", LocalDate.of(2024, 3, 1));
-    when(patients.findScopedById(PATIENT)).thenReturn(Optional.of(patient));
+    when(patientAccess.requireAccessible(PATIENT)).thenReturn(patient);
     when(achieved.findScoped(PATIENT, "SMILE")).thenReturn(Optional.of(milestone));
 
     service.unrecord(PATIENT, "SMILE");
@@ -59,7 +59,7 @@ class MilestoneServiceTest {
 
   @Test
   void unrecordRejectsMilestoneNotRecorded() {
-    when(patients.findScopedById(PATIENT)).thenReturn(Optional.of(patient()));
+    when(patientAccess.requireAccessible(PATIENT)).thenReturn(patient());
     when(achieved.findScoped(PATIENT, "WALK")).thenReturn(Optional.empty());
 
     assertThatThrownBy(() -> service.unrecord(PATIENT, "WALK"))

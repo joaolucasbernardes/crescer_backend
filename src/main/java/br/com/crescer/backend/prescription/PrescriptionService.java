@@ -3,7 +3,7 @@ package br.com.crescer.backend.prescription;
 import br.com.crescer.backend.clinic.Clinic;
 import br.com.crescer.backend.clinic.ClinicRepository;
 import br.com.crescer.backend.patient.Patient;
-import br.com.crescer.backend.patient.PatientRepository;
+import br.com.crescer.backend.patient.PatientAccessService;
 import br.com.crescer.backend.prescription.dto.CreatePrescriptionItemRequest;
 import br.com.crescer.backend.prescription.dto.CreatePrescriptionRequest;
 import br.com.crescer.backend.prescription.dto.PrescriptionItemResponse;
@@ -23,23 +23,23 @@ import org.springframework.web.server.ResponseStatusException;
 
 /**
  * Emite e consulta prescrições. Emitir é ato do médico (RN-03); prescrição não se edita — correção
- * é uma nova prescrição. Tudo escopado pela clínica do paciente (P-06).
+ * é uma nova prescrição. Só para quem alcança o paciente: clínica e vínculo (P-06).
  */
 @Service
 public class PrescriptionService {
 
   private final PrescriptionRepository prescriptions;
-  private final PatientRepository patients;
+  private final PatientAccessService patientAccess;
   private final ClinicRepository clinics;
   private final UserRepository users;
 
   public PrescriptionService(
       PrescriptionRepository prescriptions,
-      PatientRepository patients,
+      PatientAccessService patientAccess,
       ClinicRepository clinics,
       UserRepository users) {
     this.prescriptions = prescriptions;
-    this.patients = patients;
+    this.patientAccess = patientAccess;
     this.clinics = clinics;
     this.users = users;
   }
@@ -103,10 +103,7 @@ public class PrescriptionService {
   }
 
   private Patient scopedPatient(UUID patientId) {
-    return patients
-        .findScopedById(patientId)
-        .orElseThrow(
-            () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Paciente não encontrado."));
+    return patientAccess.requireAccessible(patientId);
   }
 
   /** Nomes dos médicos prescritores, resolvidos em lote (evita N+1 na listagem). */

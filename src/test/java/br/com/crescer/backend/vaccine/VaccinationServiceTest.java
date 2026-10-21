@@ -9,7 +9,7 @@ import br.com.crescer.backend.clinic.Clinic;
 import br.com.crescer.backend.clinic.ClinicRepository;
 import br.com.crescer.backend.patient.BiologicalSex;
 import br.com.crescer.backend.patient.Patient;
-import br.com.crescer.backend.patient.PatientRepository;
+import br.com.crescer.backend.patient.PatientAccessService;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Optional;
@@ -30,7 +30,7 @@ import org.springframework.web.server.ResponseStatusException;
 class VaccinationServiceTest {
 
   @Mock private AppliedVaccineRepository appliedVaccines;
-  @Mock private PatientRepository patients;
+  @Mock private PatientAccessService patientAccess;
   @Mock private ClinicRepository clinics;
   @Mock private VaccineSchedule schedule;
   @Mock private VaccinationStatusCalculator calculator;
@@ -51,7 +51,7 @@ class VaccinationServiceTest {
     AppliedVaccine dose =
         new AppliedVaccine(
             new Clinic("Clínica"), patient, "BCG", 1, LocalDate.of(2024, 1, 5), null, null, null);
-    when(patients.findScopedById(PATIENT)).thenReturn(Optional.of(patient));
+    when(patientAccess.requireAccessible(PATIENT)).thenReturn(patient);
     when(appliedVaccines.findScoped(PATIENT, DOSE)).thenReturn(Optional.of(dose));
 
     service.delete(PATIENT, DOSE);
@@ -61,7 +61,7 @@ class VaccinationServiceTest {
 
   @Test
   void deleteRejectsDoseOfAnotherPatient() {
-    when(patients.findScopedById(PATIENT)).thenReturn(Optional.of(patient()));
+    when(patientAccess.requireAccessible(PATIENT)).thenReturn(patient());
     when(appliedVaccines.findScoped(PATIENT, DOSE)).thenReturn(Optional.empty());
 
     assertThatThrownBy(() -> service.delete(PATIENT, DOSE))

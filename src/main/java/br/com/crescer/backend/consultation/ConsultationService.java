@@ -6,7 +6,7 @@ import br.com.crescer.backend.common.web.PagedResponse;
 import br.com.crescer.backend.consultation.dto.ConsultationResponse;
 import br.com.crescer.backend.consultation.dto.CreateConsultationRequest;
 import br.com.crescer.backend.patient.Patient;
-import br.com.crescer.backend.patient.PatientRepository;
+import br.com.crescer.backend.patient.PatientAccessService;
 import br.com.crescer.backend.tenant.TenantContext;
 import java.util.UUID;
 import org.springframework.data.domain.Pageable;
@@ -16,24 +16,25 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 /**
- * Registra e lê consultas de um paciente, sempre escopadas pela clínica atual (P-06). O paciente é
- * validado por busca escopada — não há como registrar consulta para criança de outra clínica.
+ * Registra e lê consultas de um paciente, sempre escopadas pela clínica e pelo vínculo do médico
+ * (P-06). O paciente é validado antes de tudo — inclusive na busca de uma consulta pelo id, que as
+ * evoluções reaproveitam — então não há como ler ou registrar consulta de criança fora do escopo.
  */
 @Service
 public class ConsultationService {
 
   private final ConsultationRepository consultations;
-  private final PatientRepository patients;
+  private final PatientAccessService patientAccess;
   private final ClinicRepository clinics;
   private final ConsultationMapper mapper;
 
   public ConsultationService(
       ConsultationRepository consultations,
-      PatientRepository patients,
+      PatientAccessService patientAccess,
       ClinicRepository clinics,
       ConsultationMapper mapper) {
     this.consultations = consultations;
-    this.patients = patients;
+    this.patientAccess = patientAccess;
     this.clinics = clinics;
     this.mapper = mapper;
   }
@@ -62,6 +63,7 @@ public class ConsultationService {
   /** Busca a consulta escopada; usada também por outras camadas (ex.: evoluções). */
   @Transactional(readOnly = true)
   public Consultation scopedConsultation(UUID patientId, UUID consultationId) {
+    scopedPatient(patientId);
     return consultations
         .findScoped(patientId, consultationId)
         .orElseThrow(
@@ -69,10 +71,7 @@ public class ConsultationService {
   }
 
   private Patient scopedPatient(UUID patientId) {
-    return patients
-        .findScopedById(patientId)
-        .orElseThrow(
-            () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Paciente não encontrado."));
+    return patientAccess.requireAccessible(patientId);
   }
 
   private static UUID currentClinicId() {

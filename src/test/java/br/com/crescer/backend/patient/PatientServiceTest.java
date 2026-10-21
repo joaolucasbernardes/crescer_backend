@@ -91,7 +91,9 @@ class PatientServiceTest {
 
       ArgumentCaptor<CreateGuardianLinkRequest> linkReq =
           ArgumentCaptor.forClass(CreateGuardianLinkRequest.class);
-      verify(guardianLinks).link(any(), linkReq.capture());
+      // Pela entidade, não pelo id: o cadastro não passa pela regra de acesso, porque quem cadastra
+      // pode estar atribuindo a criança a outro médico.
+      verify(guardianLinks).link(any(Patient.class), linkReq.capture());
       assertThat(linkReq.getValue().guardianId()).isEqualTo(guardianId);
       assertThat(linkReq.getValue().relationship()).isEqualTo(Relationship.MOTHER);
       assertThat(linkReq.getValue().consentTermVersion()).isEqualTo("v1");

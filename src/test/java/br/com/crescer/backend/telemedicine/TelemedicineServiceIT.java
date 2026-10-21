@@ -2,6 +2,7 @@ package br.com.crescer.backend.telemedicine;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
 
 import br.com.crescer.backend.TestcontainersConfiguration;
 import br.com.crescer.backend.appointment.Appointment;
@@ -10,6 +11,7 @@ import br.com.crescer.backend.appointment.AppointmentRepository;
 import br.com.crescer.backend.clinic.Clinic;
 import br.com.crescer.backend.patient.BiologicalSex;
 import br.com.crescer.backend.patient.Patient;
+import br.com.crescer.backend.patient.PatientAccessService;
 import br.com.crescer.backend.telemedicine.dto.TelemedicineJoinResponse;
 import br.com.crescer.backend.user.Role;
 import br.com.crescer.backend.user.User;
@@ -59,9 +61,16 @@ class TelemedicineServiceIT {
     props.setServerUrl("wss://media.local");
     props.setApiKey("devkey");
     props.setApiSecret("0123456789abcdef0123456789abcdef");
+    // O acesso ao paciente (vínculo, P-06) é coberto por PatientLinkEnforcementIT; aqui ele é
+    // liberado para isolar as guardas de anfitrião, modalidade e janela.
     service =
         new TelemedicineService(
-            appointments, sessions, users, new TelemedicineTokenService(props), props);
+            appointments,
+            mock(PatientAccessService.class),
+            sessions,
+            users,
+            new TelemedicineTokenService(props),
+            props);
 
     Clinic clinic = em.persist(new Clinic("Clínica"));
     Patient patient =
