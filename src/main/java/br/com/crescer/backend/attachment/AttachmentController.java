@@ -4,6 +4,7 @@ import br.com.crescer.backend.attachment.AttachmentService.Download;
 import br.com.crescer.backend.attachment.dto.AttachmentResponse;
 import br.com.crescer.backend.storage.ObjectStorage.StoredObject;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.core.io.InputStreamResource;
@@ -60,8 +61,11 @@ public class AttachmentController {
     Download download = service.download(patientId, attachmentId);
     StoredObject object = download.object();
     // Sempre como anexo (attachment), nunca inline — evita renderização ativa no navegador.
+    // Nome em UTF-8 (RFC 6266): filename* com acentos íntegros e filename ASCII como alternativa.
     ContentDisposition disposition =
-        ContentDisposition.attachment().filename(download.fileName()).build();
+        ContentDisposition.attachment()
+            .filename(download.fileName(), StandardCharsets.UTF_8)
+            .build();
     return ResponseEntity.ok()
         .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
         .contentType(MediaType.parseMediaType(object.contentType()))
