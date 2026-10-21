@@ -26,12 +26,12 @@
         <google-java-format.version>1.22.0</google-java-format.version>
         <checkstyle-plugin.version>3.6.0</checkstyle-plugin.version>
         <checkstyle.version>10.21.1</checkstyle.version>
-        <pmd-plugin.version>3.26.0</pmd-plugin.version>
-        <spotbugs-plugin.version>4.8.6.6</spotbugs-plugin.version>
-        <findsecbugs.version>1.13.0</findsecbugs.version>
-        <jacoco.version>0.8.12</jacoco.version>
+        <pmd-plugin.version>3.28.0</pmd-plugin.version>
+        <spotbugs-plugin.version>4.10.4.1</spotbugs-plugin.version>
+        <findsecbugs.version>1.14.0</findsecbugs.version>
+        <jacoco.version>0.8.15</jacoco.version>
         <dependency-check.version>13.0.0</dependency-check.version>
-        <awssdk.version>2.55.11</awssdk.version>
+        <awssdk.version>2.55.12</awssdk.version>
         <springdoc.version>3.1.1</springdoc.version>
 
         <!-- Patches de segurança à frente do BOM do Spring Boot (CVEs corrigidas depois do 4.1.1).
