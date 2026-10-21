@@ -9,6 +9,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
+import org.springframework.web.ErrorResponse;
 import org.springframework.web.ErrorResponseException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -66,9 +67,25 @@ public class ApiExceptionHandler {
 
   @ExceptionHandler(Exception.class)
   public ResponseEntity<ApiError> handleUnexpected(Exception ex) {
+    // Exceções do framework que já carregam o próprio status (parte do multipart ausente, upload
+    // acima do limite, método não suportado...): erro do cliente, não 500. A mensagem é genérica
+    // por status — o detalhe técnico não vai para a resposta (P-07).
+    if (ex instanceof ErrorResponse error && error.getStatusCode().is4xxClientError()) {
+      return ResponseEntity.status(error.getStatusCode())
+          .body(ApiError.of(clientErrorMessage(error.getStatusCode().value())));
+    }
     // O detalhe fica só no log interno; o cliente recebe mensagem genérica.
     LOG.error("Erro não tratado", ex);
     return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
         .body(ApiError.of("Erro interno. Tente novamente mais tarde."));
+  }
+
+  private static String clientErrorMessage(int status) {
+    return switch (status) {
+      case 413 -> "Arquivo excede o tamanho máximo permitido.";
+      case 415 -> "Tipo de conteúdo não suportado.";
+      case 405 -> "Método não permitido.";
+      default -> "Requisição inválida.";
+    };
   }
 }
