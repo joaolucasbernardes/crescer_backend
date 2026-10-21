@@ -36,6 +36,19 @@ public interface PatientRepository extends JpaRepository<Patient, UUID> {
           + " where p.id = :id and l.doctor.id = :doctorId and p.archivedAt is null")
   Optional<Patient> findScopedByIdForDoctor(@Param("id") UUID id, @Param("doctorId") UUID doctorId);
 
+  /**
+   * Busca por id restrita às crianças vinculadas à conta do responsável (app da família). O token
+   * do responsável não carrega clínica, então o filtro de tenant fica inativo: o escopo aqui é o
+   * vínculo, e conta desativada não alcança nada (falha fechada).
+   */
+  @Query(
+      "select p from Patient p join GuardianPatientLink l on l.patient = p"
+          + " join GuardianAccount a on a.guardian = l.guardian"
+          + " where p.id = :id and a.id = :accountId and a.enabled = true"
+          + " and p.archivedAt is null")
+  Optional<Patient> findByIdForGuardianAccount(
+      @Param("id") UUID id, @Param("accountId") UUID accountId);
+
   /** Listagem paginada dos pacientes ativos vinculados a um médico (visão do MEDICO). */
   @Query(
       "select p from Patient p join PatientDoctorLink l on l.patient = p"
