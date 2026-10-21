@@ -38,6 +38,8 @@
              Remover quando o Boot gerenciar versões iguais ou mais novas. -->
         <tomcat.version>11.0.27</tomcat.version>
         <netty.version>4.2.19.Final</netty.version>
+        <jackson-bom.version>3.1.7</jackson-bom.version>
+        <jackson-2-bom.version>2.21.7</jackson-2-bom.version>
     </properties>
 
     <!-- BOM do AWS SDK v2: alinha as versões dos módulos do SDK (não gerido pelo BOM do Spring). -->
