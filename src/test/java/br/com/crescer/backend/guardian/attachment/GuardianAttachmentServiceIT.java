@@ -127,7 +127,7 @@ class GuardianAttachmentServiceIT {
         .isEqualTo(HttpStatus.NOT_FOUND);
   }
 
-  /** Storage de teste: só o suficiente para o caminho de download não tocar o MinIO. */
+  /** Storage de teste: só o suficiente para o caminho de download não tocar o storage real. */
   private static final class InMemoryStorage implements ObjectStorage {
     @Override
     public void put(String key, byte[] content, String contentType) {}

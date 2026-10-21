@@ -115,7 +115,7 @@
             <scope>runtime</scope>
         </dependency>
 
-        <!-- Storage de anexos clínicos: S3-compatível (MinIO no início) via AWS SDK v2 -->
+        <!-- Storage de anexos clínicos: S3-compatível (RustFS em dev) via AWS SDK v2 -->
         <dependency>
             <groupId>software.amazon.awssdk</groupId>
             <artifactId>s3</artifactId>

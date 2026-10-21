@@ -1,7 +1,7 @@
 # Crescer — Backend
 
 API REST do **Crescer**, sistema de gestão clínica para pediatras. Construída em
-**Java 21 + Spring Boot 4**, com PostgreSQL, Redis e storage S3-compatível (MinIO).
+**Java 21 + Spring Boot 4**, com PostgreSQL, Redis e storage S3-compatível (RustFS).
 
 > Prontuário de criança é dado sensível. Segurança, privacidade (LGPD) e auditabilidade
 > são requisitos de primeira classe, não funcionalidades opcionais.
@@ -11,7 +11,7 @@ API REST do **Crescer**, sistema de gestão clínica para pediatras. Construída
 - **Java 21 (LTS)** + **Spring Boot 4.1** (Spring MVC, Spring Data JPA, Validation, Actuator)
 - **PostgreSQL 16** + **Flyway** (migrations versionadas)
 - **Redis** (cache/sessões/filas)
-- **MinIO** (armazenamento S3-compatível de anexos clínicos)
+- **RustFS** (armazenamento S3-compatível de anexos clínicos)
 - **Maven** (com wrapper), testes com **JUnit 5** + **Testcontainers**
 
 ## Rodando em desenvolvimento
@@ -28,7 +28,7 @@ A API sobe em `http://localhost:8080`:
 - `GET /actuator/health` → estado da aplicação
 - `GET /api/v1/ping` → smoke test da API
 
-Serviços auxiliares: PostgreSQL em `5433`, Redis em `6379`, MinIO em `9000`
+Serviços auxiliares: PostgreSQL em `5433`, Redis em `6379`, RustFS em `9000`
 (console em `9001`).
 
 ## Build e testes (sem Docker)
