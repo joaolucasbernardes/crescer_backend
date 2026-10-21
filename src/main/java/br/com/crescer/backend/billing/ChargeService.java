@@ -7,13 +7,14 @@ import br.com.crescer.backend.billing.dto.RegisterPaymentRequest;
 import br.com.crescer.backend.clinic.Clinic;
 import br.com.crescer.backend.clinic.ClinicRepository;
 import br.com.crescer.backend.patient.Patient;
-import br.com.crescer.backend.patient.PatientRepository;
+import br.com.crescer.backend.patient.PatientAccessService;
 import br.com.crescer.backend.tenant.TenantContext;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -22,26 +23,27 @@ import org.springframework.web.server.ResponseStatusException;
 
 /**
  * Contas a receber da clínica: listar, lançar (manual), registrar pagamento (emitindo o recibo),
- * cancelar e estornar. Escopado por clínica (P-06). Cobrança paga é imutável — a correção é o
- * estorno (RN-05/P-05), que anula o recibo.
+ * cancelar e estornar. Escopado por clínica e, para o médico, pelos pacientes vinculados a ele
+ * (P-06) — vale para a busca por id, as listas e os totais do painel. Cobrança paga é imutável — a
+ * correção é o estorno (RN-05/P-05), que anula o recibo.
  */
 @Service
 public class ChargeService {
 
   private final ChargeRepository charges;
-  private final PatientRepository patients;
+  private final PatientAccessService patientAccess;
   private final ServiceTypeRepository serviceTypes;
   private final ClinicRepository clinics;
   private final ReceiptService receipts;
 
   public ChargeService(
       ChargeRepository charges,
-      PatientRepository patients,
+      PatientAccessService patientAccess,
       ServiceTypeRepository serviceTypes,
       ClinicRepository clinics,
       ReceiptService receipts) {
     this.charges = charges;
-    this.patients = patients;
+    this.patientAccess = patientAccess;
     this.serviceTypes = serviceTypes;
     this.clinics = clinics;
     this.receipts = receipts;
@@ -53,15 +55,24 @@ public class ChargeService {
    */
   @Transactional(readOnly = true)
   public List<ChargeResponse> list(ChargeStatus status, UUID patientId, Instant from, Instant to) {
-    List<Charge> found;
     if (patientId != null) {
-      found = charges.findByPatient(patientId);
-    } else if (status == ChargeStatus.PAID) {
+      patientAccess.requireAccessible(patientId);
+      return respondList(charges.findByPatient(patientId));
+    }
+    Optional<UUID> doctor = patientAccess.doctorScope();
+    List<Charge> found;
+    if (status == ChargeStatus.PAID) {
       Instant f = from != null ? from : Instant.EPOCH;
       Instant t = to != null ? to : Instant.now();
-      found = charges.findPaidBetween(f, t);
+      found =
+          doctor
+              .map(d -> charges.findPaidBetweenForDoctor(f, t, d))
+              .orElseGet(() -> charges.findPaidBetween(f, t));
     } else {
-      found = charges.findByStatus(ChargeStatus.PENDING);
+      found =
+          doctor
+              .map(d -> charges.findByStatusForDoctor(ChargeStatus.PENDING, d))
+              .orElseGet(() -> charges.findByStatus(ChargeStatus.PENDING));
     }
     return respondList(found);
   }
@@ -132,9 +143,16 @@ public class ChargeService {
    */
   @Transactional(readOnly = true)
   public BillingSummaryResponse summary(Instant from, Instant to) {
-    BigDecimal received = charges.sumReceivedBetween(from, to);
-    BigDecimal pending = charges.sumPending();
-    long count = charges.countReceivedBetween(from, to);
+    Optional<UUID> doctor = patientAccess.doctorScope();
+    BigDecimal received =
+        doctor
+            .map(d -> charges.sumReceivedBetweenForDoctor(from, to, d))
+            .orElseGet(() -> charges.sumReceivedBetween(from, to));
+    BigDecimal pending = doctor.map(charges::sumPendingForDoctor).orElseGet(charges::sumPending);
+    long count =
+        doctor
+            .map(d -> charges.countReceivedBetweenForDoctor(from, to, d))
+            .orElseGet(() -> charges.countReceivedBetween(from, to));
     BigDecimal average =
         count > 0
             ? received.divide(BigDecimal.valueOf(count), 2, RoundingMode.HALF_UP)
@@ -155,18 +173,17 @@ public class ChargeService {
     return ChargeMapper.toResponse(charge, receipt);
   }
 
+  /** Cobrança da clínica cujo paciente o ator alcança; fora disso, 404 da própria cobrança. */
   private Charge scopedCharge(UUID id) {
     return charges
         .findScopedById(id)
+        .filter(c -> patientAccess.canAccess(c.getPatient().getId()))
         .orElseThrow(
             () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cobrança não encontrada."));
   }
 
   private Patient scopedPatient(UUID patientId) {
-    return patients
-        .findScopedById(patientId)
-        .orElseThrow(
-            () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Paciente não encontrado."));
+    return patientAccess.requireAccessible(patientId);
   }
 
   private ServiceType scopedServiceType(UUID serviceTypeId) {

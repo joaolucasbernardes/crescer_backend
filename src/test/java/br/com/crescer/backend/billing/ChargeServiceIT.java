@@ -2,6 +2,9 @@ package br.com.crescer.backend.billing;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import br.com.crescer.backend.TestcontainersConfiguration;
 import br.com.crescer.backend.billing.dto.ChargeResponse;
@@ -10,7 +13,7 @@ import br.com.crescer.backend.clinic.Clinic;
 import br.com.crescer.backend.clinic.ClinicRepository;
 import br.com.crescer.backend.patient.BiologicalSex;
 import br.com.crescer.backend.patient.Patient;
-import br.com.crescer.backend.patient.PatientRepository;
+import br.com.crescer.backend.patient.PatientAccessService;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.UUID;
@@ -37,7 +40,6 @@ class ChargeServiceIT {
   @Autowired private ChargeRepository charges;
   @Autowired private ReceiptRepository receipts;
   @Autowired private ReceiptCounterRepository counters;
-  @Autowired private PatientRepository patients;
   @Autowired private ServiceTypeRepository serviceTypes;
   @Autowired private ClinicRepository clinics;
 
@@ -47,8 +49,12 @@ class ChargeServiceIT {
 
   @BeforeEach
   void seed() {
-    ReceiptService receiptService = new ReceiptService(receipts, counters);
-    service = new ChargeService(charges, patients, serviceTypes, clinics, receiptService);
+    // O acesso ao paciente (vínculo, P-06) é coberto por PatientLinkEnforcementIT; aqui ele é
+    // liberado para isolar numeração, imutabilidade e estorno.
+    PatientAccessService access = mock(PatientAccessService.class);
+    when(access.canAccess(any())).thenReturn(true);
+    ReceiptService receiptService = new ReceiptService(receipts, counters, access);
+    service = new ChargeService(charges, access, serviceTypes, clinics, receiptService);
 
     Clinic clinic = em.persist(new Clinic("Clínica"));
     Patient patient =

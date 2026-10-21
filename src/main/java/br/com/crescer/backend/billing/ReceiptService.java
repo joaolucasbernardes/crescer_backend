@@ -2,6 +2,7 @@ package br.com.crescer.backend.billing;
 
 import br.com.crescer.backend.billing.dto.ReceiptResponse;
 import br.com.crescer.backend.clinic.Clinic;
+import br.com.crescer.backend.patient.PatientAccessService;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.Map;
@@ -14,18 +15,24 @@ import org.springframework.web.server.ResponseStatusException;
 
 /**
  * Emissão e consulta de recibos. Emitir acontece dentro da transação do pagamento (o número
- * sequencial da clínica é obtido sob trava, sem colisão). Estornar a cobrança anula o recibo. Tudo
- * escopado por clínica (P-06).
+ * sequencial da clínica é obtido sob trava, sem colisão). Estornar a cobrança anula o recibo. A
+ * consulta é escopada pela clínica e pelo paciente da cobrança: o médico só vê recibos dos
+ * pacientes vinculados a ele (P-06).
  */
 @Service
 public class ReceiptService {
 
   private final ReceiptRepository receipts;
   private final ReceiptCounterRepository counters;
+  private final PatientAccessService patientAccess;
 
-  public ReceiptService(ReceiptRepository receipts, ReceiptCounterRepository counters) {
+  public ReceiptService(
+      ReceiptRepository receipts,
+      ReceiptCounterRepository counters,
+      PatientAccessService patientAccess) {
     this.receipts = receipts;
     this.counters = counters;
+    this.patientAccess = patientAccess;
   }
 
   /** Emite o recibo de uma cobrança paga, com o próximo número sequencial da clínica. */
@@ -56,6 +63,7 @@ public class ReceiptService {
   public ReceiptResponse getById(UUID id) {
     return receipts
         .findScopedById(id)
+        .filter(this::accessible)
         .map(ReceiptMapper::toResponse)
         .orElseThrow(
             () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Recibo não encontrado."));
@@ -65,9 +73,15 @@ public class ReceiptService {
   public ReceiptResponse getForCharge(UUID chargeId) {
     return receipts
         .findByChargeId(chargeId)
+        .filter(this::accessible)
         .map(ReceiptMapper::toResponse)
         .orElseThrow(
             () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Recibo não encontrado."));
+  }
+
+  /** O recibo traz nome e documento do pagador: só para quem alcança o paciente da cobrança. */
+  private boolean accessible(Receipt receipt) {
+    return patientAccess.canAccess(receipt.getCharge().getPatient().getId());
   }
 
   private long nextNumber(UUID clinicId) {
