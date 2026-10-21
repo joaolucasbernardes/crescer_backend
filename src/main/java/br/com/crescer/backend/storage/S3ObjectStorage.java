@@ -1,5 +1,6 @@
 package br.com.crescer.backend.storage;
 
+import java.io.InputStream;
 import java.net.URI;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
@@ -44,6 +45,13 @@ public class S3ObjectStorage implements ObjectStorage {
     client.putObject(
         PutObjectRequest.builder().bucket(bucket).key(key).contentType(contentType).build(),
         RequestBody.fromBytes(content));
+  }
+
+  @Override
+  public void put(String key, InputStream content, long size, String contentType) {
+    client.putObject(
+        PutObjectRequest.builder().bucket(bucket).key(key).contentType(contentType).build(),
+        RequestBody.fromInputStream(content, size));
   }
 
   @Override
