@@ -4,7 +4,7 @@ import br.com.crescer.backend.attachment.dto.AttachmentResponse;
 import br.com.crescer.backend.clinic.Clinic;
 import br.com.crescer.backend.clinic.ClinicRepository;
 import br.com.crescer.backend.patient.Patient;
-import br.com.crescer.backend.patient.PatientRepository;
+import br.com.crescer.backend.patient.PatientAccessService;
 import br.com.crescer.backend.storage.ObjectStorage;
 import br.com.crescer.backend.tenant.TenantContext;
 import java.io.IOException;
@@ -22,7 +22,7 @@ import org.springframework.web.server.ResponseStatusException;
 /**
  * Anexos clínicos de um paciente: valida o upload (tipo real, tamanho e extensão), guarda o arquivo
  * no storage S3-compatível fora da raiz web (A05) e persiste os metadados. Tudo escopado pela
- * clínica do paciente (P-06).
+ * clínica e, para o médico, pelo vínculo com o paciente (P-06).
  */
 @Service
 public class AttachmentService {
@@ -62,17 +62,17 @@ public class AttachmentService {
   private record AllowedType(String extension, long maxBytes, Predicate<byte[]> signature) {}
 
   private final AttachmentRepository attachments;
-  private final PatientRepository patients;
+  private final PatientAccessService patientAccess;
   private final ClinicRepository clinics;
   private final ObjectStorage storage;
 
   public AttachmentService(
       AttachmentRepository attachments,
-      PatientRepository patients,
+      PatientAccessService patientAccess,
       ClinicRepository clinics,
       ObjectStorage storage) {
     this.attachments = attachments;
-    this.patients = patients;
+    this.patientAccess = patientAccess;
     this.clinics = clinics;
     this.storage = storage;
   }
@@ -197,11 +197,12 @@ public class AttachmentService {
     return name.length() > 255 ? name.substring(name.length() - 255) : name;
   }
 
+  /**
+   * Paciente acessível ao ator (P-06): gestão vê a clínica toda; o médico, só os vinculados a ele.
+   * Fora do escopo é 404, sem revelar que o registro existe.
+   */
   private Patient scopedPatient(UUID patientId) {
-    return patients
-        .findScopedById(patientId)
-        .orElseThrow(
-            () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Paciente não encontrado."));
+    return patientAccess.requireAccessible(patientId);
   }
 
   private Attachment scopedAttachment(UUID patientId, UUID attachmentId) {
