@@ -22,7 +22,7 @@
         <mapstruct.version>1.6.3</mapstruct.version>
 
         <!-- Ferramental de qualidade (versões pinadas) -->
-        <spotless.version>2.43.0</spotless.version>
+        <spotless.version>3.10.4</spotless.version>
         <google-java-format.version>1.22.0</google-java-format.version>
         <checkstyle-plugin.version>3.6.0</checkstyle-plugin.version>
         <checkstyle.version>10.21.1</checkstyle.version>
